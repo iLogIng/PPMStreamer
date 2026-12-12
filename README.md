@@ -19,8 +19,9 @@
 | **Pixel 类型** | RGB / RGBA / Grayscale / Binary + Point / Pixel |
 | **math** | Vec（vec2/vec3/vec4，float/double）/ Mat（mat2/mat3/mat4）模板 |
 | **颜色管线** | 线性色 `color3f`/`color3d` + gamma 2.0 / sRGB → P6 字节 |
+| **色彩空间** | HSV/HSL ↔ RGB、Rec.601/709 亮度 |
 | **构建系统** | CMake + Makefile |
-| **测试** | ✅ 118 tests, 18 suites（Google Test） |
+| **测试** | ✅ 138 tests, 20 suites（Google Test） |
 
 ---
 
@@ -31,8 +32,8 @@
 ```
 PPMStream/
 ├── include/pnmstream/
-│   ├── math/                  # Vec.hpp Mat.hpp          —— 向量/矩阵
-│   ├── pixel/                 # RGB.hpp ColorConvert.hpp —— 像素与线性色
+│   ├── math/                  # Vec/Mat/Utils           —— 向量/矩阵/标量工具
+│   ├── pixel/                 # RGB/ColorConvert/ColorSpace —— 像素、线性色、色彩空间
 │   └── stream/
 │       ├── buffer/
 │       │   ├── PNMBuffer.hpp  # 抽象模板基类
@@ -47,10 +48,12 @@ PPMStream/
 ├── src/stream/                # 非模板实现源文件
 ├── tests/
 │   ├── test_Math.cpp          # 数学类测试（30 tests）
-│   ├── test_Pixel.cpp         # 像素模型测试（38 tests）
+│   ├── test_Pixel.cpp         # 像素模型测试（43 tests）
 │   ├── test_PNMStream.cpp     # 流/缓冲区/绘图器测试（28 tests）
-│   ├── test_Color.cpp         # 线性色 / gamma 测试（5 tests）
+│   ├── test_Color.cpp         # 线性色 / gamma 测试（8 tests）
+│   ├── test_ColorSpace.cpp    # HSV/HSL/亮度测试（5 tests）
 │   ├── test_Stability.cpp     # 头解析 / 裁剪 / 只读等回归测试（17 tests）
+│   ├── test_Utils.cpp         # 常量 / 角度 / clamp / lerp（7 tests）
 │   ├── CMakeLists.txt
 │   └── Makefile               # 独立 Makefile，输出至 outputs/
 ├── examples/demo.cpp          # 示例程序

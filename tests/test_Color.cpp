@@ -54,3 +54,31 @@ TEST(ColorConvertTest, FloatColorType)
     EXPECT_EQ(rgb.g, 180u); // sqrt(0.5) * 255 = 180.3
     EXPECT_EQ(rgb.b, 255u);
 }
+
+TEST(ColorConvertTest, Gamma2DecodeRoundTrip)
+{
+    const RGB original(128, 64, 32);
+    const color3f linear = to_linear(original, Gamma::Gamma2);
+    const RGB round_trip = to_rgb(linear, Gamma::Gamma2);
+    EXPECT_NEAR(static_cast<int>(round_trip.r), original.r, 1);
+    EXPECT_NEAR(static_cast<int>(round_trip.g), original.g, 1);
+    EXPECT_NEAR(static_cast<int>(round_trip.b), original.b, 1);
+}
+
+TEST(ColorConvertTest, SrgbDecodeRoundTrip)
+{
+    const RGB original(200, 100, 50);
+    const color3f linear = to_linear(original, Gamma::SRGB);
+    const RGB round_trip = to_rgb(linear, Gamma::SRGB);
+    EXPECT_NEAR(static_cast<int>(round_trip.r), original.r, 1);
+    EXPECT_NEAR(static_cast<int>(round_trip.g), original.g, 1);
+    EXPECT_NEAR(static_cast<int>(round_trip.b), original.b, 1);
+}
+
+TEST(ColorConvertTest, LinearDecodeIsPlainNormalisation)
+{
+    const color3f linear = to_linear(RGB(128, 0, 255), Gamma::Linear);
+    EXPECT_NEAR(linear.x(), 128.0f / 255.0f, 1e-6f);
+    EXPECT_FLOAT_EQ(linear.y(), 0.0f);
+    EXPECT_FLOAT_EQ(linear.z(), 1.0f);
+}

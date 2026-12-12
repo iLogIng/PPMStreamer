@@ -122,6 +122,18 @@ struct Grayscale {
 
 `black()` `white()`
 
+### 转换与混合
+
+| 函数 | 返回值 | 说明 |
+|------|--------|------|
+| `float_to_int(c)` | `uint8_t` | `[0,1]` → 字节，clamp + 四舍五入 |
+| `int_to_float(v)` | `float` | 字节 → `[0,1]` |
+| `to_float()` | `float` | 当前灰度值的浮点表示 |
+| `to_rgb()` | `RGB` | 转成同值 RGB |
+| `to_rgba(alpha)` | `RGBA` | 转成同值 RGBA |
+| `mix(other, t)` / `mix(a, b, t)` | `Grayscale` | 四舍五入的线性混合 |
+| `operator==` / `!=` | `bool` | 灰度值相等 |
+
 ---
 
 ## Binary
@@ -152,6 +164,10 @@ struct Binary {
 |------|--------|------|
 | `is_white()` | `bool` | 是否为白色 |
 | `is_black()` | `bool` | 是否为黑色 |
+| `to_grayscale()` | `Grayscale` | 黑/白转灰度 |
+| `to_rgb()` | `RGB` | 黑/白转 RGB |
+| `to_rgba(alpha)` | `RGBA` | 黑/白转 RGBA |
+| `operator==` / `!=` | `bool` | 位值相等 |
 
 ---
 
@@ -169,6 +185,8 @@ template<typename T>
 RGB to_rgb(const Vector<T, 3>& linear,
            Gamma gamma = Gamma::Gamma2,
            T exposure = T{1}) noexcept;
+
+color3f to_linear(const RGB&, Gamma gamma = Gamma::Gamma2) noexcept;
 ```
 
 渲染时用线性光颜色累积（`color3f` / `color3d` 就是普通的 `Vector`），
@@ -180,6 +198,39 @@ RGB to_rgb(const Vector<T, 3>& linear,
 4. 四舍五入到 `[0, 255]`。
 
 `RGB::float_to_int()` 只负责第 4 步的 clamp/round，不再隐式做 gamma。
+
+`to_linear()` 是反向解码，用于把读入的 8-bit 显示色转回线性空间再处理；
+它不是 `to_rgb()` 的完全逆（8-bit 量化不可逆），往返误差在 1 个字节以内。
+
+---
+
+## ColorSpace
+
+> ***include/pnmstream/pixel/ColorSpace.hpp***
+
+```cpp
+struct HSV { float h = 0, s = 0, v = 0; };
+struct HSL { float h = 0, s = 0, l = 0; };
+
+HSV     rgb_to_hsv(const RGB&);
+RGB     hsv_to_rgb(const HSV&);
+HSV     color_to_hsv(const color3f&);
+color3f hsv_to_color(const HSV&);
+
+HSL     rgb_to_hsl(const RGB&);
+RGB     hsl_to_rgb(const HSL&);
+HSL     color_to_hsl(const color3f&);
+color3f hsl_to_color(const HSL&);
+
+float wrap_hue(float degrees) noexcept;
+float luminance(const RGB&) noexcept;      // Rec.601，显示空间
+float luminance(const color3f&) noexcept;  // Rec.709，线性空间
+```
+
+HSV/HSL 是**显示参照色**空间：`RGB` 直接使用；`color3f` 输入必须是已经
+gamma 编码的显示色，不要把线性 HDR 直接传进来。
+
+`luminance` 的两套权重不要混用：8-bit 显示色用 Rec.601，线性光用 Rec.709。
 
 ---
 

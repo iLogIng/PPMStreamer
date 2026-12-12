@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <type_traits>
 
 #include "RGB.hpp"
@@ -34,6 +35,39 @@ inline float linear_to_srgb(float linear) noexcept
         return 12.92f * linear;
     }
     return 1.055f * std::pow(linear, 1.0f / 2.4f) - 0.055f;
+}
+
+// sRGB decode, input/output in [0, 1].
+inline float srgb_to_linear(float encoded) noexcept
+{
+    if(!(encoded > 0.0f))
+    {
+        return 0.0f;
+    }
+    if(encoded <= 0.04045f)
+    {
+        return encoded / 12.92f;
+    }
+    return std::pow((encoded + 0.055f) / 1.055f, 2.4f);
+}
+
+// Decode an 8-bit display colour into linear light.  This is the inverse of
+// to_rgb() below (up to the 8-bit quantisation step).
+inline color3f to_linear(const RGB& rgb, Gamma gamma = Gamma::Gamma2) noexcept
+{
+    const auto decode = [gamma](std::uint8_t channel) -> float
+    {
+        const float value = static_cast<float>(channel) / 255.0f;
+        switch(gamma)
+        {
+            case Gamma::Linear: return value;
+            case Gamma::Gamma2: return value * value;
+            case Gamma::SRGB:   return srgb_to_linear(value);
+        }
+        return value;
+    };
+
+    return color3f(decode(rgb.r), decode(rgb.g), decode(rgb.b));
 }
 
 // Convert a linear-light colour to the 8-bit RGB storage representation.

@@ -114,20 +114,26 @@ struct RGB
     void mix(const RGB& rth, float t) noexcept
     {
         t = std::max(0.0f, std::min(1.0f, t));
-        float k = 1 - t;
-        r = static_cast<rgb_type>(r * k + rth.r * t);
-        g = static_cast<rgb_type>(g * k + rth.g * t);
-        b = static_cast<rgb_type>(b * k + rth.b * t);
+        const float k = 1.0f - t;
+        r = static_cast<rgb_type>(static_cast<float>(r) * k
+                                  + static_cast<float>(rth.r) * t + 0.5f);
+        g = static_cast<rgb_type>(static_cast<float>(g) * k
+                                  + static_cast<float>(rth.g) * t + 0.5f);
+        b = static_cast<rgb_type>(static_cast<float>(b) * k
+                                  + static_cast<float>(rth.b) * t + 0.5f);
     }
 
     static RGB mix(const RGB& a, const RGB& b, float t) noexcept
     {
         t = std::max(0.0f, std::min(1.0f, t));
-        float k = 1 - t;
+        const float k = 1.0f - t;
         return RGB({
-            static_cast<rgb_type>(a.r * k + b.r * t),
-            static_cast<rgb_type>(a.g * k + b.g * t),
-            static_cast<rgb_type>(a.b * k + b.b * t)
+            static_cast<rgb_type>(static_cast<float>(a.r) * k
+                                  + static_cast<float>(b.r) * t + 0.5f),
+            static_cast<rgb_type>(static_cast<float>(a.g) * k
+                                  + static_cast<float>(b.g) * t + 0.5f),
+            static_cast<rgb_type>(static_cast<float>(a.b) * k
+                                  + static_cast<float>(b.b) * t + 0.5f)
         });
     }
 
@@ -145,7 +151,8 @@ struct RGB
 
     constexpr RGB gray_scale() const noexcept
     {
-        rgb_type gray = static_cast<rgb_type>(0.299f * r + 0.587f * g + 0.114f * b);
+        const rgb_type gray = static_cast<rgb_type>(
+            0.299f * r + 0.587f * g + 0.114f * b + 0.5f);
         return RGB(gray, gray, gray);
     }
 

@@ -8,11 +8,13 @@
 |------|------|--------|
 | [Vector](./math.md) | 向量数学库 | `math/Vec.hpp` |
 | [Matrix](./math.md#mat) | 矩阵数学库 | `math/Mat.hpp` |
+| [Utils](./math.md#utils) | 常量 / 角度 / 标量工具 | `math/Utils.hpp` |
 | [RGB](./pixel.md#rgb) | RGB 色彩模型 | `pixel/RGB.hpp` |
 | [RGBA](./pixel.md#rgba) | RGBA 色彩模型 | `pixel/RGBA.hpp` |
 | [Grayscale](./pixel.md#grayscale) | 灰度色彩模型 | `pixel/Grayscale.hpp` |
 | [Binary](./pixel.md#binary) | 二值色彩模型 | `pixel/Binary.hpp` |
 | [ColorConvert](./pixel.md#colorconvert) | 线性色 / gamma 转换 | `pixel/ColorConvert.hpp` |
+| [ColorSpace](./pixel.md#colorspace) | HSV / HSL / 亮度 | `pixel/ColorSpace.hpp` |
 | [Point](./pixel.md#point) | 二维坐标点 | `pixel/Point.hpp` |
 | [Pixel](./pixel.md#pixel-class) | 像素（颜色+位置）组合 | `pixel/Pixel.hpp` |
 

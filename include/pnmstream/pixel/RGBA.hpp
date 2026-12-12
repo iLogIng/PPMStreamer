@@ -68,6 +68,16 @@ struct RGBA
 
     ~RGBA() = default;
 
+    constexpr bool operator ==(const RGBA& other) const noexcept
+    {
+        return r == other.r && g == other.g && b == other.b && a == other.a;
+    }
+
+    constexpr bool operator !=(const RGBA& other) const noexcept
+    {
+        return !(*this == other);
+    }
+
 // ==================================================================
 
     constexpr static rgba_type float_to_int(float c) noexcept
@@ -107,22 +117,30 @@ struct RGBA
     void mix(const RGBA& rth, float t) noexcept
     {
         t = std::max(0.0f, std::min(1.0f, t));
-        float k = 1 - t;
-        r = static_cast<rgba_type>(r * k + rth.r * t);
-        g = static_cast<rgba_type>(g * k + rth.g * t);
-        b = static_cast<rgba_type>(b * k + rth.b * t);
-        a = static_cast<rgba_type>(a * k + rth.a * t);
+        const float k = 1.0f - t;
+        r = static_cast<rgba_type>(static_cast<float>(r) * k
+                                   + static_cast<float>(rth.r) * t + 0.5f);
+        g = static_cast<rgba_type>(static_cast<float>(g) * k
+                                   + static_cast<float>(rth.g) * t + 0.5f);
+        b = static_cast<rgba_type>(static_cast<float>(b) * k
+                                   + static_cast<float>(rth.b) * t + 0.5f);
+        a = static_cast<rgba_type>(static_cast<float>(a) * k
+                                   + static_cast<float>(rth.a) * t + 0.5f);
     }
 
     static RGBA mix(const RGBA& a, const RGBA& b, float t) noexcept
     {
         t = std::max(0.0f, std::min(1.0f, t));
-        float k = 1 - t;
+        const float k = 1.0f - t;
         return RGBA({
-            static_cast<rgba_type>(a.r * k + b.r * t),
-            static_cast<rgba_type>(a.g * k + b.g * t),
-            static_cast<rgba_type>(a.b * k + b.b * t),
-            static_cast<rgba_type>(a.a * k + b.a * t)
+            static_cast<rgba_type>(static_cast<float>(a.r) * k
+                                   + static_cast<float>(b.r) * t + 0.5f),
+            static_cast<rgba_type>(static_cast<float>(a.g) * k
+                                   + static_cast<float>(b.g) * t + 0.5f),
+            static_cast<rgba_type>(static_cast<float>(a.b) * k
+                                   + static_cast<float>(b.b) * t + 0.5f),
+            static_cast<rgba_type>(static_cast<float>(a.a) * k
+                                   + static_cast<float>(b.a) * t + 0.5f)
         });
     }
 
@@ -141,7 +159,8 @@ struct RGBA
 
     constexpr RGBA gray_scale() const noexcept
     {
-        rgba_type gray = static_cast<rgba_type>(0.299f * r + 0.587f * g + 0.114f * b);
+        const rgba_type gray = static_cast<rgba_type>(
+            0.299f * r + 0.587f * g + 0.114f * b + 0.5f);
         return RGBA(gray, gray, gray, a);
     }
 

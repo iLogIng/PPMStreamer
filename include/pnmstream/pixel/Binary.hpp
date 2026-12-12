@@ -49,6 +49,16 @@ struct Binary
 
     ~Binary() = default;
 
+    constexpr bool operator ==(const Binary& other) const noexcept
+    {
+        return c == other.c;
+    }
+
+    constexpr bool operator !=(const Binary& other) const noexcept
+    {
+        return !(*this == other);
+    }
+
     constexpr Binary(RGB rgb) noexcept : c(rgb.to_int() ? BLACK : WHITE) {}
     constexpr Binary(RGBA rgba) noexcept : c(rgba.to_int() ? BLACK : WHITE) {}
     constexpr Binary(Grayscale gray) noexcept : c(gray.g == gray.black().g ? BLACK : WHITE) {}
@@ -58,6 +68,22 @@ struct Binary
 
     constexpr bool is_white() const noexcept { return c == WHITE; }
     constexpr bool is_black() const noexcept { return c == BLACK; }
+
+    constexpr Grayscale to_grayscale() const noexcept
+    {
+        return is_black() ? Grayscale::black() : Grayscale::white();
+    }
+
+    constexpr RGB to_rgb() const noexcept
+    {
+        return is_black() ? RGB::black() : RGB::white();
+    }
+
+    constexpr RGBA to_rgba(RGBA::rgba_type alpha = 0xFF) const noexcept
+    {
+        return is_black() ? RGBA(0x00, 0x00, 0x00, alpha)
+                          : RGBA(0xFF, 0xFF, 0xFF, alpha);
+    }
 };
 
 } // namespace pnmstream

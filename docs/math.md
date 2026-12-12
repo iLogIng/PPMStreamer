@@ -129,3 +129,35 @@ struct Matrix;
 - **Matrix**: `operator()` 因边界检查含 `throw`，不能标记 `constexpr`；其余操作 `noexcept`。
   注意：部分 `noexcept` 算术内部仍会调用带检查的 `operator()`，越界时理论上会 `std::terminate`；
   目前所有内部索引都在范围内。
+
+---
+
+## Utils
+
+> ***include/pnmstream/math/Utils.hpp***
+
+标量常量和数值工具，不包含随机数、几何或颜色转换。
+
+### 常量
+
+| 名称 | 说明 |
+|------|------|
+| `PI<T>` / `TWO_PI<T>` / `HALF_PI<T>` / `INV_PI<T>` | 以 `std::numbers` 为基础 |
+| `INF<T>` | 正无穷；用于 interval 的初值、光线 `tmax` |
+| `EPS<T>` | 机器 epsilon；**不是**射线偏移量 |
+
+### 函数
+
+| 函数 | 说明 |
+|------|------|
+| `radians(deg)` / `degrees(rad)` | 角度转换 |
+| `degrees_to_radians(deg)` / `radians_to_degrees(rad)` | 与教程命名对齐的别名 |
+| `wrap_angle(rad)` | 归一到 `[0, 2π)` |
+| `clamp(v, lo, hi)` | 夹取；NaN 归到 `lo` |
+| `saturate(v)` | 夹到 `[0, 1]` |
+| `lerp(a, b, t)` | `a + (b - a) * t`，参数顺序为 `(a, b, t)` |
+| `smoothstep(e0, e1, x)` | Hermite 平滑插值 |
+| `ceil_div(v, d)` / `align_up(v, a)` | 行字节、stride 等整数计算 |
+
+`lerp` 是泛型的：标量、`Vector` 都可使用；`PI` 等常量基于 C++20 的
+`<numbers>`，不再手写十进制常量。

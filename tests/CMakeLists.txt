@@ -5,7 +5,9 @@ add_executable(test_pnmstream
     test_Pixel.cpp
     test_PNMStream.cpp
     test_Color.cpp
+    test_ColorSpace.cpp
     test_Stability.cpp
+    test_Utils.cpp
 )
 
 target_link_libraries(test_pnmstream PRIVATE pnmstream GTest::GTest GTest::Main)

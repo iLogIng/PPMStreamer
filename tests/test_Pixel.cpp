@@ -361,3 +361,69 @@ TEST(ConstexprPixelTest, PointConstexpr)
     constexpr pnmstream::Point<int> p(3, 5);
     static_assert(p.x == 3 && p.y == 5, "constexpr Point failed");
 }
+
+// ============================================================
+// Pixel: conversions, equality, blending
+// ============================================================
+
+TEST(RGBTest, MixRounds)
+{
+    using namespace pnmstream;
+    const RGB mid = RGB::mix(RGB::black(), RGB::white(), 0.5f);
+    EXPECT_EQ(mid, RGB(128, 128, 128));
+
+    RGB color = RGB::black();
+    color.mix(RGB::white(), 0.5f);
+    EXPECT_EQ(color, RGB(128, 128, 128));
+}
+
+TEST(RGBATest, EqualityAndMix)
+{
+    using namespace pnmstream;
+    EXPECT_EQ(RGBA(1, 2, 3, 4), RGBA(1, 2, 3, 4));
+    EXPECT_NE(RGBA(1, 2, 3, 4), RGBA(1, 2, 3, 5));
+
+    const RGBA mid = RGBA::mix(RGBA(0, 0, 0, 0), RGBA(255, 255, 255, 255), 0.5f);
+    EXPECT_EQ(mid, RGBA(128, 128, 128, 128));
+}
+
+TEST(GrayscaleTest, FloatConversionAndMix)
+{
+    using namespace pnmstream;
+    EXPECT_EQ(Grayscale::float_to_int(0.5f), 128u);
+    EXPECT_EQ(Grayscale::float_to_int(1.5f), 255u);
+    EXPECT_EQ(Grayscale::float_to_int(-0.2f), 0u);
+    EXPECT_NEAR(Grayscale::int_to_float(128), 128.0f / 255.0f, 1e-6f);
+
+    const Grayscale mid = Grayscale::mix(Grayscale(0), Grayscale(255), 0.5f);
+    EXPECT_EQ(mid.g, 128u);
+
+    Grayscale value(10);
+    value.mix(Grayscale(20), 0.5f);
+    EXPECT_EQ(value.g, 15u);
+}
+
+TEST(GrayscaleTest, EqualityAndRgbConversion)
+{
+    using namespace pnmstream;
+    EXPECT_EQ(Grayscale(80), Grayscale(80));
+    EXPECT_NE(Grayscale(80), Grayscale(81));
+
+    const Grayscale gray(100);
+    EXPECT_EQ(gray.to_rgb(), RGB(100, 100, 100));
+    EXPECT_EQ(gray.to_rgba().a, 0xFFu);
+    EXPECT_EQ(gray.to_rgba(0x80).a, 0x80u);
+}
+
+TEST(BinaryTest, EqualityAndConversions)
+{
+    using namespace pnmstream;
+    EXPECT_EQ(Binary::black(), Binary::black());
+    EXPECT_NE(Binary::black(), Binary::white());
+
+    EXPECT_EQ(Binary::black().to_grayscale(), Grayscale::black());
+    EXPECT_EQ(Binary::white().to_grayscale(), Grayscale::white());
+    EXPECT_EQ(Binary::black().to_rgb(), RGB::black());
+    EXPECT_EQ(Binary::white().to_rgb(), RGB::white());
+    EXPECT_EQ(Binary::black().to_rgba(0x80).a, 0x80u);
+}

@@ -11,7 +11,7 @@ LIB_SRCS := ../src/stream/PNMStream.cpp
 
 LIB_OBJS := $(OUT_DIR)/stream/PNMStream.o
 
-TEST_SRCS := test_Math.cpp test_Pixel.cpp test_PNMStream.cpp test_Color.cpp test_Stability.cpp
+TEST_SRCS := test_Math.cpp test_Pixel.cpp test_PNMStream.cpp test_Color.cpp test_ColorSpace.cpp test_Stability.cpp test_Utils.cpp
 TEST_OBJS := $(addprefix $(OUT_DIR)/,$(TEST_SRCS:.cpp=.o))
 TEST_BIN  := $(OUT_DIR)/test_pnmstream
 
