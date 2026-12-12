@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <iostream>
 #include <filesystem>
 #include <cmath>
 #include <chrono>
 #include <thread>
+#include <algorithm>
 
 #include "../include/pnmstream.hpp"
 
@@ -46,8 +48,8 @@ int main(int argc, char** argv)
     // rainbow_picture();
     // rhombus();
 
-    // gray_graph();
-    binary_map();
+    gray_graph();
+    // binary_map();
 
 }
 
@@ -434,8 +436,16 @@ void gray_graph()
     const int height = h * scale;
     const int colors = 255;
 
-    PNMStream<PGMBuffer> stream(ppm_output_path, width, height, colors, Grayscale(0xAA));
+    Grayscale bright = 0x00;
+    Grayscale dark = 0xAA;
+
+    PNMStream<PGMBuffer> stream(ppm_output_path, width, height, colors, dark);
     PNMDrawer drawer(stream.buffer());
+
+    for (int i = 0; i < width; ++i) {
+        drawer.draw_col({i, 0}, height,
+                (static_cast<float>(i) / static_cast<float>(width) * 0x99 + 0x11));
+    }
 
     stream.close();
     std::cout << "Generate: " << ppm_output_path << std::endl;
@@ -460,7 +470,16 @@ void binary_map()
     PNMStream<PBMBuffer> stream{ppm_output_path, width, height, colors, Binary::white()};
     PNMDrawer drawer{stream.buffer()};
 
-    drawer.fill_rectangle({0, 0}, width, height, pnmstream::Binary::white());
+    for (int i = 0; i < w; ++i) {
+        for (int j = 0; j < h; ++j) {
+            if ((i + j) % 2 == 0) {
+                drawer.fill_rectangle({i * scale, j * scale}, scale, scale, pnmstream::Binary::white());
+            }
+            else {
+                drawer.fill_rectangle({i * scale, j * scale}, scale, scale, pnmstream::Binary::black());
+            }
+        }
+    }
 
     stream.close();
     std::cout << "Generate: " << ppm_output_path << std::endl;
