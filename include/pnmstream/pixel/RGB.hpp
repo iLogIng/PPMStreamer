@@ -1,6 +1,7 @@
 #pragma once
 
-#include <stdint.h>
+#include <algorithm>
+#include <cstdint>
 #include <cmath>
 
 namespace pnmstream
@@ -76,7 +77,19 @@ struct RGB
 
     constexpr static rgb_type float_to_int(float c) noexcept
     {
-        return channel_lim(static_cast<rgb_type>(c * 255.0f));
+        // Clamp BEFORE the float -> integer conversion.  Converting an
+        // out-of-range float to an unsigned char is undefined behaviour and
+        // in practice wraps around (1.5f -> 126), which would turn every
+        // over-bright radiance value into a random colour.
+        if(!(c > 0.0f))        // also catches NaN
+        {
+            return 0x00;
+        }
+        if(c >= 1.0f)
+        {
+            return 0xFF;
+        }
+        return static_cast<rgb_type>(c * 255.0f + 0.5f);
     }
 
     constexpr static float int_to_float(rgb_type c) noexcept
@@ -169,5 +182,7 @@ struct RGB
     constexpr static RGB chocolate()  noexcept { return RGB(0xD2, 0x69, 0x1E); }
 
 };  // class RGB
+
+static_assert(sizeof(RGB) == 3, "RGB must stay tightly packed for P6 I/O");
 
 }   // namespace pnmstream

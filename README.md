@@ -1,6 +1,6 @@
 # PPMStream
 
-> **版本** v0.2.0 | **标准** C++17 | **依赖** 无（仅使用 C++ 标准库）
+> **版本** v0.2.0 | **标准** C++20 | **依赖** 无（仅使用 C++ 标准库）
 
 一个零依赖的 C++ 库，用于 PNM 格式（PPM / PGM / PBM）图像文件的读写、像素缓冲区管理以及光栅绘图。
 
@@ -15,11 +15,12 @@
 | **PGMBuffer** | 灰度像素缓冲区，P5 格式 |
 | **PBMBuffer** | 二值像素缓冲区（展开存储），P4 格式 |
 | **PNMStream\<T\>** | 泛型 PNM 流模板，自动适配三种格式（PBM 读写时特化打包/解包） |
-| **PNMDrawer\<T\>** | 泛型绘图器（点/线/矩形/Bresenham），操作任意 PNMBuffer |
+| **PNMDrawer\<T\>** | 泛型绘图器（点/线/矩形/Bresenham/描边矩形），操作任意 PNMBuffer |
 | **Pixel 类型** | RGB / RGBA / Grayscale / Binary + Point / Pixel |
-| **math** | Vec（vec2/vec3/vec4）/ Mat（mat2/mat3/mat4）模板 |
+| **math** | Vec（vec2/vec3/vec4，float/double）/ Mat（mat2/mat3/mat4）模板 |
+| **颜色管线** | 线性色 `color3f`/`color3d` + gamma 2.0 / sRGB → P6 字节 |
 | **构建系统** | CMake + Makefile |
-| **测试** | ✅ 92 tests, 15 suites（Google Test） |
+| **测试** | ✅ 118 tests, 18 suites（Google Test） |
 
 ---
 
@@ -31,21 +32,25 @@
 PPMStream/
 ├── include/pnmstream/
 │   ├── math/                  # Vec.hpp Mat.hpp          —— 向量/矩阵
-│   ├── pixel/                 # RGB.hpp RGBA.hpp ...     —— 像素模型
+│   ├── pixel/                 # RGB.hpp ColorConvert.hpp —— 像素与线性色
 │   └── stream/
 │       ├── buffer/
 │       │   ├── PNMBuffer.hpp  # 抽象模板基类
+│       │   ├── BasicBuffer.hpp # 通用存储实现
 │       │   ├── PPMBuffer.hpp  # P6 RGB
 │       │   ├── PGMBuffer.hpp  # P5 灰度
 │       │   └── PBMBuffer.hpp  # P4 二值
 │       ├── PNMDrawer.hpp      # 泛型绘图器
 │       ├── PNMStream.hpp      # 泛型 PNM 流
+│       ├── PNMHeader.hpp      # 共享头解析器
 │       └── OpenMode.hpp       # 打开模式枚举
 ├── src/stream/                # 非模板实现源文件
 ├── tests/
-│   ├── test_Math.cpp          # 数学类测试（27 tests）
+│   ├── test_Math.cpp          # 数学类测试（30 tests）
 │   ├── test_Pixel.cpp         # 像素模型测试（38 tests）
-│   ├── test_PNMStream.cpp     # 流/缓冲区/绘图器测试（27 tests）
+│   ├── test_PNMStream.cpp     # 流/缓冲区/绘图器测试（28 tests）
+│   ├── test_Color.cpp         # 线性色 / gamma 测试（5 tests）
+│   ├── test_Stability.cpp     # 头解析 / 裁剪 / 只读等回归测试（17 tests）
 │   ├── CMakeLists.txt
 │   └── Makefile               # 独立 Makefile，输出至 outputs/
 ├── examples/demo.cpp          # 示例程序
@@ -83,14 +88,17 @@ classDiagram
         +clear() void*
     }
 
+    class BasicBuffer {
+        <<template>>
+        -pixels_ vector~color_type~
+        +reset(w, h, color) void
+        +clear() void
+    }
     class PPMBuffer {
-        -pixels_ vector~RGB~
     }
     class PGMBuffer {
-        -pixels_ vector~Grayscale~
     }
     class PBMBuffer {
-        -pixels_ vector~Binary~
     }
 
     class PNMStream~BufferT~ {
@@ -110,17 +118,20 @@ classDiagram
         +draw_row(p, n, color) void
         +draw_col(p, n, color) void
         +fill_rectangle(p, w, h, color) void
+        +draw_rectangle(p, w, h, color) void
     }
 
-    PPMBuffer --|> PNMBuffer~RGB~ : color_type=RGB
-    PGMBuffer --|> PNMBuffer~Grayscale~ : color_type=Grayscale
-    PBMBuffer --|> PNMBuffer~Binary~ : color_type=Binary
+    PPMBuffer --|> BasicBuffer : color_type=RGB
+    PGMBuffer --|> BasicBuffer : color_type=Grayscale
+    PBMBuffer --|> BasicBuffer : color_type=Binary
+    BasicBuffer ..|> PNMBuffer : implements
     PNMStream *-- PPMBuffer : default
     PNMDrawer --> PNMBuffer : references
 ```
 
 **设计原则**：
 
+- **BasicBuffer 统一存储** — `PPMBuffer` / `PGMBuffer` / `PBMBuffer` 只保留像素类型与默认色，存储、索引、边界检查全部由 `BasicBuffer<ColorT>` 实现
 - **Buffer 抽象，Drawer 统一** — 不同 PNM 格式的核心差异在像素存储格式，Buffer 层封装这一差异，Drawer 只依赖抽象接口
 - **无 Stream 继承** — Stream 层保持具体类模板，不设抽象基类
 - **Buffer 是扩展点** — 新增格式只需实现 Buffer 子类，Drawer 自动适用
@@ -153,8 +164,7 @@ make test                       # 构建并运行测试（tests/outputs/）
 ### [程序示例](./examples/)
 
 ```cpp
-#include <pnmstream/stream/PNMStream.hpp>
-#include <pnmstream/stream/PNMDrawer.hpp>
+#include <pnmstream.hpp>
 
 using namespace pnmstream;
 
@@ -163,6 +173,7 @@ using namespace pnmstream;
     PNMStream<PPMBuffer> ppm("output.ppm", 800, 600);
     auto& buf = ppm.buffer();
     buf(100, 200) = RGB::red();
+    buf(101, 200) = to_rgb(color3d(0.25, 0.5, 1.0));  // 线性色 + gamma
     PNMDrawer<RGB> drawer(buf);
     drawer.draw_line({0, 0}, {799, 599}, RGB::green());
     drawer.fill_rectangle({50, 50}, 100, 80, RGB::blue());
@@ -197,6 +208,10 @@ using vec4 = Vec<float, 4>;
 using mat2 = Mat<float, 2>;
 using mat3 = Mat<float, 3>;
 using mat4 = Mat<float, 4>;
+// Double vector / linear colour
+using vec3d = Vector<double, 3>;
+using color3d = Vector<double, 3>;
+using color3f = Vector<float, 3>;
 // Point
 using PointI = Point<int>;
 using PointF = Point<float>;
@@ -224,5 +239,6 @@ graph TD
 | 优先级 | 任务 |
 |--------|------|
 | P3 | 图像变换（缩放 / 旋转 / 裁剪） |
+| P3 | PFM / 16-bit PPM（HDR 输出） |
 | P4 | 抗锯齿（SSAA / MSAA）、三角形光栅化、画圆 |
 | P4 | P3（ASCII PPM）格式支持、PAM 格式支持 |

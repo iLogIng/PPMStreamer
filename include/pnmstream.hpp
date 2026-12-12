@@ -1,10 +1,18 @@
 #pragma once
 
 #include "pnmstream/pixel/RGB.hpp"
+#include "pnmstream/pixel/RGBA.hpp"
 #include "pnmstream/pixel/Grayscale.hpp"
+#include "pnmstream/pixel/Binary.hpp"
 #include "pnmstream/pixel/Point.hpp"
+#include "pnmstream/pixel/Pixel.hpp"
+#include "pnmstream/pixel/ColorConvert.hpp"
 #include "pnmstream/math/Mat.hpp"
 #include "pnmstream/math/Vec.hpp"
+#include "pnmstream/stream/OpenMode.hpp"
+#include "pnmstream/stream/PNMHeader.hpp"
+#include "pnmstream/stream/buffer/PNMBuffer.hpp"
+#include "pnmstream/stream/buffer/BasicBuffer.hpp"
 #include "pnmstream/stream/buffer/PPMBuffer.hpp"
 #include "pnmstream/stream/buffer/PGMBuffer.hpp"
 #include "pnmstream/stream/buffer/PBMBuffer.hpp"

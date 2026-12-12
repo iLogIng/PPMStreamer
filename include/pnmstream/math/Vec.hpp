@@ -4,6 +4,8 @@
 #include <array>
 #include <stdexcept>
 #include <initializer_list>
+#include <type_traits>
+#include <utility>
 
 #include "Mat.hpp"
 
@@ -21,6 +23,10 @@ using vec3 = vec3f;
 
 using vec4f = Vector<float, 4>;
 using vec4 = vec4f;
+
+using vec2d = Vector<double, 2>;
+using vec3d = Vector<double, 3>;
+using vec4d = Vector<double, 4>;
 
 template<typename Type, size_t N>
 class Vector
@@ -164,13 +170,13 @@ public:
     template<size_t M = N>
     constexpr std::enable_if_t<M >= 2, Vector<data_type, 2>> yx() const noexcept
     {
-        return vec2(this->y(), this->x());
+        return Vector<data_type, 2>(this->y(), this->x());
     }
 
     template<size_t M = N>
     constexpr std::enable_if_t<M >= 2, Vector<data_type, 4>> xyyx() const noexcept
     {
-        return vec4(this->x(), this->y(), this->y(), this->x());
+        return Vector<data_type, 4>(this->x(), this->y(), this->y(), this->x());
     }
 
 public:
@@ -252,6 +258,17 @@ public:
         return result;
     }
 
+    // unary -
+    constexpr Vector operator -() const noexcept
+    {
+        Vector result;
+        for(size_t i = 0; i < N; ++i)
+        {
+            result[i] = -data_[i];
+        }
+        return result;
+    }
+
     constexpr bool operator ==(const Vector& other) const noexcept
     {
         for(size_t i = 0; i < N; ++i)
@@ -265,16 +282,6 @@ public:
     {
         return !(*this == other);
     }
-
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M> operator +(const Ty value, const Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M> operator -(const Ty value, const Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M> operator *(const Ty value, const Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M> operator /(const Ty value, const Vector<Ty, M>& vec) noexcept;
-
 
     // +=
     constexpr Vector& operator +=(const Vector& other) noexcept
@@ -345,26 +352,36 @@ public:
         return *this;
     }
 
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M>& operator +=(const Ty value, Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M>& operator -=(const Ty value, Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M>& operator *=(const Ty value, Vector<Ty, M>& vec) noexcept;
-    template<typename Ty, size_t M>
-    friend constexpr Vector<Ty, M>& operator /=(const Ty value, Vector<Ty, M>& vec) noexcept;
-
 public:
 
-    // vector length
-    auto length() const noexcept -> decltype(std::sqrt(static_cast<data_type>(data_type{})))
+    // squared vector length
+    constexpr data_type length_squared() const noexcept
     {
         data_type sum = {};
         for(size_t i = 0; i < N; ++i)
         {
             sum += data_[i] * data_[i];
         }
-        return std::sqrt(sum);
+        return sum;
+    }
+
+    // vector length
+    auto length() const noexcept -> decltype(std::sqrt(static_cast<data_type>(data_type{})))
+    {
+        return std::sqrt(length_squared());
+    }
+
+    // true when every component is within epsilon of zero
+    bool near_zero(data_type epsilon = static_cast<data_type>(1e-8)) const noexcept
+    {
+        for(size_t i = 0; i < N; ++i)
+        {
+            if(!(std::abs(data_[i]) < epsilon))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     // normalize
@@ -372,6 +389,10 @@ public:
     {
         const auto len = length();
         Vector<data_type, N> result;
+        if(!(len > 0))
+        {
+            return result;
+        }
         for(size_t i = 0; i < N; ++i)
         {
             result[i] = data_[i] / len;
@@ -383,84 +404,59 @@ public:
 
 // ============================================================================
 
-// friend
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M> operator +(const Ty value, const Vector<Ty, M>& vec) noexcept
+// Scalar on the left.  The scalar type is independent from the vector's
+// component type so that book-style code such as `2.0 * vec3f` compiles
+// without turning every literal into a float.
+template<typename Scalar, typename T, size_t N,
+         std::enable_if_t<std::is_arithmetic_v<Scalar>, int> = 0>
+constexpr Vector<T, N> operator +(const Scalar value, const Vector<T, N>& vec) noexcept
 {
-    Vector<Ty, M> result;
-    for(size_t i = 0; i < M; ++i)
+    Vector<T, N> result;
+    const T scalar = static_cast<T>(value);
+    for(size_t i = 0; i < N; ++i)
     {
-        result[i] = value + vec[i];
-    }
-    return result;
-}
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M> operator -(const Ty value, const Vector<Ty, M>& vec) noexcept
-{
-    Vector<Ty, M> result;
-    for(size_t i = 0; i < M; ++i)
-    {
-        result[i] = value - vec[i];
-    }
-    return result;
-}
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M> operator *(const Ty value, const Vector<Ty, M>& vec) noexcept
-{
-    Vector<Ty, M> result;
-    for(size_t i = 0; i < M; ++i)
-    {
-        result[i] = value * vec[i];
-    }
-    return result;
-}
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M> operator /(const Ty value, const Vector<Ty, M>& vec) noexcept
-{
-    Vector<Ty, M> result;
-    for(size_t i = 0; i < M; ++i)
-    {
-        result[i] = value / vec[i];
+        result[i] = scalar + vec[i];
     }
     return result;
 }
 
-// friend
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M>& operator +=(const Ty value, Vector<Ty, M>& vec) noexcept
+template<typename Scalar, typename T, size_t N,
+         std::enable_if_t<std::is_arithmetic_v<Scalar>, int> = 0>
+constexpr Vector<T, N> operator -(const Scalar value, const Vector<T, N>& vec) noexcept
 {
-    for(size_t i = 0; i < M; ++i)
+    Vector<T, N> result;
+    const T scalar = static_cast<T>(value);
+    for(size_t i = 0; i < N; ++i)
     {
-        vec[i] = value + vec[i];
+        result[i] = scalar - vec[i];
     }
-    return vec;
+    return result;
 }
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M>& operator -=(const Ty value, Vector<Ty, M>& vec) noexcept
+
+template<typename Scalar, typename T, size_t N,
+         std::enable_if_t<std::is_arithmetic_v<Scalar>, int> = 0>
+constexpr Vector<T, N> operator *(const Scalar value, const Vector<T, N>& vec) noexcept
 {
-    for(size_t i = 0; i < M; ++i)
+    Vector<T, N> result;
+    const T scalar = static_cast<T>(value);
+    for(size_t i = 0; i < N; ++i)
     {
-        vec[i] = value - vec[i];
+        result[i] = scalar * vec[i];
     }
-    return vec;
+    return result;
 }
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M>& operator *=(const Ty value, Vector<Ty, M>& vec) noexcept
+
+template<typename Scalar, typename T, size_t N,
+         std::enable_if_t<std::is_arithmetic_v<Scalar>, int> = 0>
+constexpr Vector<T, N> operator /(const Scalar value, const Vector<T, N>& vec) noexcept
 {
-    for(size_t i = 0; i < M; ++i)
+    Vector<T, N> result;
+    const T scalar = static_cast<T>(value);
+    for(size_t i = 0; i < N; ++i)
     {
-        vec[i] = value * vec[i];
+        result[i] = scalar / vec[i];
     }
-    return vec;
-}
-template<typename Ty, size_t M>
-constexpr Vector<Ty, M>& operator /=(const Ty value, Vector<Ty, M>& vec) noexcept
-{
-    for(size_t i = 0; i < M; ++i)
-    {
-        vec[i] = value / vec[i];
-    }
-    return vec;
+    return result;
 }
 
 // =====================================================================
@@ -519,6 +515,8 @@ Vector<data_type, N> cross(const Vector<data_type, N>& a, const Vector<data_type
 {
     static_assert(N == 2 || N == 3,
         "Cross product is only defined for 2D and 3D vectors");
+    (void)a;
+    (void)b;
     return Vector<data_type, N>();
 }
 

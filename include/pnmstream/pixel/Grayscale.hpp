@@ -61,3 +61,5 @@ struct Grayscale
 };
 
 } // namespace pnmstream
+
+static_assert(sizeof(pnmstream::Grayscale) == 1, "Grayscale must stay tightly packed");

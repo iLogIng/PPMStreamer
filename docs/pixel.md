@@ -4,6 +4,7 @@
 > ***include/pnmstream/pixel/RGBA.hpp***
 > ***include/pnmstream/pixel/Grayscale.hpp***
 > ***include/pnmstream/pixel/Binary.hpp***
+> ***include/pnmstream/pixel/ColorConvert.hpp***
 > ***include/pnmstream/pixel/Point.hpp***
 > ***include/pnmstream/pixel/Pixel.hpp***
 >
@@ -52,6 +53,7 @@ RGB 888 色彩模型，24 位真彩色。
 | `reset(r, g, b)` | `void` | 重置通道值 |
 | `reset(rf, gf, bf)` | `void` | 浮点数重置 `[0, 1]` |
 | `mix(other, t)` | `void` | 线性插值混合 |
+| `float_to_int(c)` | `uint8_t` | 线性 `[0, 1]` → 字节；先 clamp 再转换，NaN 归 0，四舍五入 |
 
 ### 静态颜色
 
@@ -150,6 +152,34 @@ struct Binary {
 |------|--------|------|
 | `is_white()` | `bool` | 是否为白色 |
 | `is_black()` | `bool` | 是否为黑色 |
+
+---
+
+## ColorConvert
+
+> ***include/pnmstream/pixel/ColorConvert.hpp***
+
+```cpp
+using color3f = Vector<float, 3>;
+using color3d = Vector<double, 3>;
+
+enum class Gamma { Linear, Gamma2, SRGB };
+
+template<typename T>
+RGB to_rgb(const Vector<T, 3>& linear,
+           Gamma gamma = Gamma::Gamma2,
+           T exposure = T{1}) noexcept;
+```
+
+渲染时用线性光颜色累积（`color3f` / `color3d` 就是普通的 `Vector`），
+写出 P6 之前再统一做一次转换：
+
+1. 乘曝光；
+2. 对 <= 0 和 NaN 输出 0，对 > 1 截断；
+3. 应用传递函数：`Linear` 不变、`Gamma2` 取 `sqrt`（书里的做法）、`SRGB` 用 sRGB 曲线；
+4. 四舍五入到 `[0, 255]`。
+
+`RGB::float_to_int()` 只负责第 4 步的 clamp/round，不再隐式做 gamma。
 
 ---
 

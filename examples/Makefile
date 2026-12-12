@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++17
+CXXFLAGS := -std=c++20
 CXXFLAGS += -g -O2
 CXXFLAGS += -Wall -Wextra
 CXXFLAGS += -I../include/
@@ -19,4 +19,3 @@ demo: demo.cpp $(SRCS)
 
 clean:
 	rm -f demo
-

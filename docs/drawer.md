@@ -39,5 +39,8 @@ class PNMDrawer {
 | `draw_row(point, n, color)` | 从 point 开始绘制 n 像素水平线段 |
 | `draw_col(point, n, color)` | 从 point 开始绘制 n 像素垂直线段 |
 | `fill_rectangle(point, w, h, color)` | 填充矩形 |
+| `draw_rectangle(point, w, h, color)` | 绘制矩形描边 |
 
-所有绘图方法均为 `noexcept`，越界绘制自动裁剪。
+所有绘图方法均为 `noexcept`，并对两个坐标都做裁剪：
+负起点会被夹到 0，超出缓冲区的部分会被截断；`fill_rectangle` / `draw_rectangle`
+的负宽高不绘制任何像素。

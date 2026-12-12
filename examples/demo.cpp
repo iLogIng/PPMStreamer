@@ -6,7 +6,7 @@
 #include <thread>
 #include <algorithm>
 
-#include "../include/pnmstream.hpp"
+#include <pnmstream.hpp>
 
 void chess_board();
 
@@ -143,11 +143,8 @@ int shader_test()
                 }
                 o = tanh(5.0f * exp(l.x() - 4.0f - p.y() * vec4(-1,1,2,0)) / o);
 
-                RGB::rgb_type r = o.x() * 0xFF;
-                RGB::rgb_type g = o.y() * 0xFF;
-                RGB::rgb_type b = o.z() * 0xFF;
-
-                drawer.draw_point({x, y}, {r, g, b});
+                drawer.draw_point({x, y},
+                    to_rgb(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
             }
         }
 
@@ -198,10 +195,6 @@ void multi_thread_shader_for_shader_test(size_t fps, size_t start_frame, size_t 
     vec2 FC, p, l, i, v;
     const vec4 ConstVec4(-1,1,2,0);
 
-    RGB::rgb_type r_c;   // red channel
-    RGB::rgb_type g_c;   // green channel
-    RGB::rgb_type b_c;   // blue channel
-
     // the frame of this thread
     for(size_t frame = start_frame; frame < end_frame; ++frame)
     {
@@ -237,11 +230,8 @@ void multi_thread_shader_for_shader_test(size_t fps, size_t start_frame, size_t 
                 }
                 o = tanh(5.0f * exp(l.x() - 4.0f - p.y() * ConstVec4) / o);
 
-                r_c = o.x() * 0xFF;
-                g_c = o.y() * 0xFF;
-                b_c = o.z() * 0xFF;
-
-                drawer.draw_point({x, y}, {r_c, g_c, b_c});
+                drawer.draw_point({x, y},
+                    to_rgb(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
             }
         }   // shading algorithm
 
@@ -427,7 +417,7 @@ void gray_graph()
 {
     using namespace pnmstream;
 
-    std::string ppm_file_name = "gray_graph.ppm";
+    std::string ppm_file_name = "gray_graph.pgm";
     std::filesystem::path ppm_output_path = output_frames_dir / ppm_file_name;
     const int scale = 60;
     const int w = 16;
@@ -436,7 +426,6 @@ void gray_graph()
     const int height = h * scale;
     const int colors = 255;
 
-    Grayscale bright = 0x00;
     Grayscale dark = 0xAA;
 
     PNMStream<PGMBuffer> stream(ppm_output_path, width, height, colors, dark);
@@ -458,7 +447,7 @@ void binary_map()
     using namespace pnmstream;
     namespace fs = std::filesystem;
 
-    std::string ppm_file_name{"binary_map.ppm"};
+    std::string ppm_file_name{"binary_map.pbm"};
     fs::path ppm_output_path = output_frames_dir / ppm_file_name;
     const int scale = 60;
     const int w = 16;

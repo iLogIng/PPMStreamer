@@ -1,25 +1,21 @@
 CXX      := g++
-CXXSTD   := -std=c++17
-CXXFLAGS := $(CXXSTD) -g -Wall -Wextra -Wpedantic
+CXXSTD   := -std=c++20
+CXXFLAGS := $(CXXSTD) -g -Wall -Wextra -Wpedantic -MMD -MP
 
 INC_DIR  := ../include
 OUT_DIR  := outputs
 
 GTEST_LIBS := -lgtest -lgtest_main -lpthread
 
-LIB_SRCS := ../src/stream/PNMStream.cpp \
-            ../src/stream/buffer/PPMBuffer.cpp \
-            ../src/stream/buffer/PGMBuffer.cpp \
-            ../src/stream/buffer/PBMBuffer.cpp
+LIB_SRCS := ../src/stream/PNMStream.cpp
 
-LIB_OBJS := $(OUT_DIR)/stream/PNMStream.o \
-            $(OUT_DIR)/stream/buffer/PPMBuffer.o \
-            $(OUT_DIR)/stream/buffer/PGMBuffer.o \
-            $(OUT_DIR)/stream/buffer/PBMBuffer.o
+LIB_OBJS := $(OUT_DIR)/stream/PNMStream.o
 
-TEST_SRCS := test_Math.cpp test_Pixel.cpp test_PNMStream.cpp
+TEST_SRCS := test_Math.cpp test_Pixel.cpp test_PNMStream.cpp test_Color.cpp test_Stability.cpp
 TEST_OBJS := $(addprefix $(OUT_DIR)/,$(TEST_SRCS:.cpp=.o))
 TEST_BIN  := $(OUT_DIR)/test_pnmstream
+
+DEPS := $(LIB_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
 .PHONY: all clean test
 
@@ -43,3 +39,5 @@ test: $(TEST_BIN)
 
 clean:
 	rm -rf $(OUT_DIR)
+
+-include $(DEPS)

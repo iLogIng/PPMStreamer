@@ -179,6 +179,41 @@ TEST(VectorTest, Normalize)
     EXPECT_NEAR(n.length(), 1.0f, 1e-6f);
 }
 
+TEST(VectorTest, NormalizeZeroReturnsZero)
+{
+    using namespace pnmstream;
+    vec3 v(0.0f, 0.0f, 0.0f);
+    EXPECT_TRUE(normalize(v).near_zero());
+    EXPECT_TRUE(v.normalize().near_zero());
+}
+
+TEST(VectorTest, DoubleLiteralsAndUnaryMinus)
+{
+    using namespace pnmstream;
+    vec3 v(1.0f, 2.0f, 3.0f);
+
+    const vec3 doubled = 2.0 * v;
+    EXPECT_FLOAT_EQ(doubled.x(), 2.0f);
+    EXPECT_FLOAT_EQ(doubled.y(), 4.0f);
+    EXPECT_FLOAT_EQ(doubled.z(), 6.0f);
+
+    const vec3 negated = -v;
+    EXPECT_FLOAT_EQ(negated.x(), -1.0f);
+
+    EXPECT_FLOAT_EQ(v.length_squared(), 14.0f);
+    EXPECT_TRUE(vec3().near_zero());
+    EXPECT_FALSE(v.near_zero());
+}
+
+TEST(VectorTest, DoubleSwizzleKeepsPrecision)
+{
+    using namespace pnmstream;
+    vec3d v(1.0000000001, 2.0, 3.0);
+    const vec2d yx = v.yx();
+    EXPECT_DOUBLE_EQ(yx.x(), 2.0);
+    EXPECT_DOUBLE_EQ(yx.y(), 1.0000000001);
+}
+
 TEST(VectorTest, ScalarReversedOperators)
 {
     using namespace pnmstream;

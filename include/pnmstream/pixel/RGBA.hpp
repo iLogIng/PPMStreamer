@@ -1,6 +1,7 @@
 #pragma once
 
-#include <stdint.h>
+#include <algorithm>
+#include <cstdint>
 #include <cmath>
 
 #include "RGB.hpp"
@@ -71,7 +72,15 @@ struct RGBA
 
     constexpr static rgba_type float_to_int(float c) noexcept
     {
-        return channel_lim(static_cast<rgba_type>(c * 255.0f));
+        if(!(c > 0.0f))        // also catches NaN
+        {
+            return 0x00;
+        }
+        if(c >= 1.0f)
+        {
+            return 0xFF;
+        }
+        return static_cast<rgba_type>(c * 255.0f + 0.5f);
     }
 
     constexpr static float int_to_float(rgba_type c) noexcept
@@ -181,5 +190,7 @@ struct RGBA
     }
 
 };  // class RGBA
+
+static_assert(sizeof(RGBA) == 4, "RGBA must stay tightly packed");
 
 } // namespace pnmstream

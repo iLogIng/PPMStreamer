@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include "../pixel/Point.hpp"
 #include "buffer/PNMBuffer.hpp"
@@ -50,6 +51,9 @@ public:
 
     // fill rectangle
     void fill_rectangle(PointI p, size_t w, size_t h, color_type color) noexcept;
+
+    // draw a rectangle outline
+    void draw_rectangle(PointI p, size_t w, size_t h, color_type color) noexcept;
 
 #pragma endregion
     
@@ -122,14 +126,23 @@ void
 pnmstream::PNMDrawer<color_type>::
 fill_rectangle(PointI p, size_t w, size_t h, color_type color) noexcept
 {
-    size_t end_row = std::min(p.y + h, buffer_.height());
-    size_t end_col = std::min(p.x + w, buffer_.width());
+    const long long width  = static_cast<long long>(buffer_.width());
+    const long long height = static_cast<long long>(buffer_.height());
 
-    for(size_t row = p.y; row < end_row; ++row)
+    const long long x0 = std::max<long long>(p.x, 0);
+    const long long y0 = std::max<long long>(p.y, 0);
+    const long long x1 = std::min<long long>(
+        static_cast<long long>(p.x) + static_cast<long long>(std::min(w, buffer_.width())),
+        width);
+    const long long y1 = std::min<long long>(
+        static_cast<long long>(p.y) + static_cast<long long>(std::min(h, buffer_.height())),
+        height);
+
+    for(long long row = y0; row < y1; ++row)
     {
-        for(size_t col = p.x; col < end_col; ++col)
+        for(long long col = x0; col < x1; ++col)
         {
-            buffer_(col, row) = color;
+            buffer_(static_cast<size_t>(col), static_cast<size_t>(row)) = color;
         }
     }
 }
@@ -139,10 +152,20 @@ void
 pnmstream::PNMDrawer<color_type>::
 draw_row(PointI p, size_t n, color_type color) noexcept
 {
-    size_t end_x = std::min(p.x + n, buffer_.width());
-    for(; static_cast<size_t>(p.x) < end_x; ++p.x)
+    if(p.y < 0 || static_cast<size_t>(p.y) >= buffer_.height())
     {
-        buffer_(p.x, p.y) = color;
+        return;
+    }
+
+    const long long width = static_cast<long long>(buffer_.width());
+    const long long start = std::max<long long>(p.x, 0);
+    const long long end = std::min<long long>(
+        static_cast<long long>(p.x) + static_cast<long long>(std::min(n, buffer_.width())),
+        width);
+
+    for(long long x = start; x < end; ++x)
+    {
+        buffer_(static_cast<size_t>(x), static_cast<size_t>(p.y)) = color;
     }
 }
 
@@ -151,10 +174,59 @@ void
 pnmstream::PNMDrawer<color_type>::
 draw_col(PointI p, size_t n, color_type color) noexcept
 {
-    size_t end_y = std::min(p.y + n, buffer_.height());
-    for(; static_cast<size_t>(p.y) < end_y; ++p.y)
+    if(p.x < 0 || static_cast<size_t>(p.x) >= buffer_.width())
     {
-        buffer_(p.x, p.y) = color;
+        return;
+    }
+
+    const long long height = static_cast<long long>(buffer_.height());
+    const long long start = std::max<long long>(p.y, 0);
+    const long long end = std::min<long long>(
+        static_cast<long long>(p.y) + static_cast<long long>(std::min(n, buffer_.height())),
+        height);
+
+    for(long long y = start; y < end; ++y)
+    {
+        buffer_(static_cast<size_t>(p.x), static_cast<size_t>(y)) = color;
+    }
+}
+
+template<typename color_type>
+void
+pnmstream::PNMDrawer<color_type>::
+draw_rectangle(PointI p, size_t w, size_t h, color_type color) noexcept
+{
+    if(w == 0 || h == 0)
+    {
+        return;
+    }
+
+    const long long width  = static_cast<long long>(buffer_.width());
+    const long long height = static_cast<long long>(buffer_.height());
+
+    const long long x0 = std::max<long long>(p.x, 0);
+    const long long y0 = std::max<long long>(p.y, 0);
+    const long long x1 = std::min<long long>(
+        static_cast<long long>(p.x) + static_cast<long long>(std::min(w, buffer_.width())),
+        width);
+    const long long y1 = std::min<long long>(
+        static_cast<long long>(p.y) + static_cast<long long>(std::min(h, buffer_.height())),
+        height);
+
+    if(x0 >= x1 || y0 >= y1)
+    {
+        return;
+    }
+
+    for(long long x = x0; x < x1; ++x)
+    {
+        buffer_(static_cast<size_t>(x), static_cast<size_t>(y0)) = color;
+        buffer_(static_cast<size_t>(x), static_cast<size_t>(y1 - 1)) = color;
+    }
+    for(long long y = y0; y < y1; ++y)
+    {
+        buffer_(static_cast<size_t>(x0), static_cast<size_t>(y)) = color;
+        buffer_(static_cast<size_t>(x1 - 1), static_cast<size_t>(y)) = color;
     }
 }
 

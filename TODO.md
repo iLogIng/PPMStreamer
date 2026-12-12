@@ -22,6 +22,7 @@
 
 - [ ] P3（ASCII PPM）
 - [ ] PAM 格式
+- [ ] PFM / 16-bit PPM（HDR）
 
 ## 质量
 

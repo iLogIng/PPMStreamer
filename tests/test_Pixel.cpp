@@ -337,6 +337,7 @@ TEST(ConstexprPixelTest, RGBConstexpr)
     constexpr auto comp = c.complementary();
     constexpr auto gray = c.gray_scale();
     constexpr auto hex  = c.to_int();
+    (void)gray;
     static_assert(c.r == 0x12, "constexpr RGB r failed");
     static_assert(comp.r == 0xFF - 0x12, "constexpr complementary failed");
     static_assert(hex == 0x123456u, "constexpr to_int failed");

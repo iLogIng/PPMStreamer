@@ -61,3 +61,5 @@ struct Binary
 };
 
 } // namespace pnmstream
+
+static_assert(sizeof(pnmstream::Binary) == 1, "Binary must stay tightly packed");

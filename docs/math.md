@@ -3,7 +3,7 @@
 > ***include/pnmstream/math/Vec.hpp***
 > ***include/pnmstream/math/Mat.hpp***
 >
-> 泛型向量（vec2/vec3/vec4）与矩阵（mat2/mat3/mat4）数学库，基于 `float` 类型，纯头文件实现。
+> 泛型向量（vec2/vec3/vec4）与矩阵（mat2/mat3/mat4）数学库，支持 `float` / `double`，纯头文件实现。
 >
 > 依赖:
 > ***\<cmath>***
@@ -22,7 +22,7 @@
 
 ## Vector
 
-> ***include/pnmstream/math/Vector.hpp***
+> ***include/pnmstream/math/Vec.hpp***
 
 ```cpp
 template<typename T, size_t N>
@@ -36,6 +36,9 @@ struct Vector;
 | `vec2` | `Vector<float, 2>` |
 | `vec3` | `Vector<float, 3>` |
 | `vec4` | `Vector<float, 4>` |
+| `vec2d` | `Vector<double, 2>` |
+| `vec3d` | `Vector<double, 3>` |
+| `vec4d` | `Vector<double, 4>` |
 
 ### 成员函数
 
@@ -50,7 +53,10 @@ struct Vector;
 | `y()` | `T` | 第 2 分量 |
 | `z()` | `T` | 第 3 分量 |
 | `w()` | `T` | 第 4 分量 |
-| `length()` | `float` | 向量模长 |
+| `length_squared()` | `T` | 模长平方 |
+| `length()` | `T` | 向量模长 |
+| `near_zero(eps)` | `bool` | 所有分量是否都接近 0 |
+| `normalize()` | `Vector` | 归一化；零向量返回零向量 |
 | `operator [](size_t i)` | `T&` | 下标访问 |
 
 ### 运算符
@@ -61,6 +67,7 @@ struct Vector;
 | `*` / `/` | 逐分量乘除 |
 | `* T` / `/ T` | 标量乘除 |
 | `T + v` / `T * v` | 标量左运算（反向运算符） |
+| `-v` | 一元负号 |
 | `+=` / `-=` / `*=` / `/=` | 复合赋值 |
 | `==` / `!=` | 逐分量相等比较 |
 
@@ -71,15 +78,17 @@ struct Vector;
 | `dot(v1, v2)` | `T` | 点积 |
 | `cross(v1, v2)` | `T` / `vec3` | 二维返回标量，三维返回 vec3 |
 | `normalize(v)` | `Vector` | 归一化（单位向量） |
+| `length(v)` | `T` | 向量模长 |
+| `length_squared(v)` | `T` | 模长平方 |
 
 ---
 
 ## Matrix
 
-> ***include/pnmstream/math/Matrix.hpp***
+> ***include/pnmstream/math/Mat.hpp***
 
 ```cpp
-template<typename T, size_t Cols, size_t Rows>
+template<typename T, size_t N>
 struct Matrix;
 ```
 
@@ -87,9 +96,9 @@ struct Matrix;
 
 | 类型 | 定义 |
 |------|------|
-| `mat2` | `Matrix<float, 2, 2>` |
-| `mat3` | `Matrix<float, 3, 3>` |
-| `mat4` | `Matrix<float, 4, 4>` |
+| `mat2` | `Matrix<float, 2>` |
+| `mat3` | `Matrix<float, 3>` |
+| `mat4` | `Matrix<float, 4>` |
 
 ### 静态方法
 
@@ -101,8 +110,7 @@ struct Matrix;
 
 | 函数 | 说明 |
 |------|------|
-| `operator ()(col, row)` | 按列、行访问元素 |
-| `at(col, row)` | 带边界检查的访问 |
+| `operator ()(row, col)` | 带边界检查的访问（越界抛 `std::runtime_error`） |
 | `transpose()` | 转置矩阵 |
 
 ### 运算符
@@ -111,10 +119,13 @@ struct Matrix;
 |--------|------|
 | `+` / `-` | 矩阵加减 |
 | `*` | 矩阵乘法 |
-| `* T` / `/ T` | 标量乘除 |
+| `* T` | 标量乘 |
 | `==` / `!=` | 逐元素相等比较 |
 
 ### constexpr 约束
 
-- **Vector**: 所有操作均为 `constexpr` + `noexcept`，可在编译期计算。
+- **Vector**: 构造、逐分量算术、`length_squared()` 为 `constexpr` + `noexcept`；
+  `length()` / `normalize()` 因 `std::sqrt` 不是 `constexpr`，只保证 `noexcept`。
 - **Matrix**: `operator()` 因边界检查含 `throw`，不能标记 `constexpr`；其余操作 `noexcept`。
+  注意：部分 `noexcept` 算术内部仍会调用带检查的 `operator()`，越界时理论上会 `std::terminate`；
+  目前所有内部索引都在范围内。
