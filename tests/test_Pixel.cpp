@@ -3,6 +3,7 @@
 #include "../include/pnmstream/pixel/RGBA.hpp"
 #include "../include/pnmstream/pixel/Grayscale.hpp"
 #include "../include/pnmstream/pixel/Binary.hpp"
+#include "../include/pnmstream/pixel/ColorOps.hpp"
 #include "../include/pnmstream/pixel/Point.hpp"
 #include "../include/pnmstream/pixel/Pixel.hpp"
 
@@ -78,16 +79,15 @@ TEST(RGBTest, ToInt)
 TEST(RGBTest, Complementary)
 {
     using namespace pnmstream;
-    EXPECT_EQ(RGB::white().complementary(), RGB::black());
-    EXPECT_EQ(RGB::red().complementary(),   RGB(0x00, 0xFF, 0xFF));
+    EXPECT_EQ(complement(RGB::white()), RGB::black());
+    EXPECT_EQ(complement(RGB::red()),   RGB(0x00, 0xFF, 0xFF));
 }
 
 TEST(RGBTest, GrayScale)
 {
     using namespace pnmstream;
-    auto g = RGB::white().gray_scale();
-    EXPECT_EQ(g.r, g.g);
-    EXPECT_EQ(g.g, g.b);
+    EXPECT_EQ(to_grayscale(RGB::white()), Grayscale::white());
+    EXPECT_EQ(to_grayscale(RGB::black()), Grayscale::black());
 }
 
 TEST(RGBTest, Reset)
@@ -148,7 +148,7 @@ TEST(RGBATest, ToRGB)
 {
     using namespace pnmstream;
     RGBA c(0x12, 0x34, 0x56, 0xFF);
-    auto rgb = c.to_rgb();
+    auto rgb = to_rgb(c);
     EXPECT_EQ(rgb.r, 0x12);
     EXPECT_EQ(rgb.g, 0x34);
     EXPECT_EQ(rgb.b, 0x56);
@@ -158,7 +158,7 @@ TEST(RGBATest, FromRGB)
 {
     using namespace pnmstream;
     RGB rgb(0xAB, 0xCD, 0xEF);
-    auto rgba = RGBA::from_rgb(rgb, 0x80);
+    auto rgba = to_rgba(rgb, 0x80);
     EXPECT_EQ(rgba.r, 0xAB);
     EXPECT_EQ(rgba.g, 0xCD);
     EXPECT_EQ(rgba.b, 0xEF);
@@ -186,14 +186,14 @@ TEST(GrayscaleTest, ValueConstructor)
 TEST(GrayscaleTest, FromRGB)
 {
     using namespace pnmstream;
-    Grayscale g(RGB(0xFF, 0xFF, 0xFF));
+    Grayscale g = to_grayscale(RGB(0xFF, 0xFF, 0xFF));
     EXPECT_EQ(g.g, 0xFF);
 }
 
 TEST(GrayscaleTest, FromRGBA)
 {
     using namespace pnmstream;
-    Grayscale g(RGBA(0xFF, 0xFF, 0xFF, 0xFF));
+    Grayscale g = to_grayscale(RGBA(0xFF, 0xFF, 0xFF, 0xFF));
     EXPECT_EQ(g.g, 0xFF);
 }
 
@@ -230,24 +230,23 @@ TEST(BinaryTest, FromRGB)
 {
     using namespace pnmstream;
     // PBM: 0=white (no ink), 1=black (ink)
-    EXPECT_TRUE(Binary(RGB::black()).is_white());
-    EXPECT_TRUE(Binary(RGB::white()).is_black());
+    EXPECT_TRUE(to_binary(RGB::black()).is_white());
+    EXPECT_TRUE(to_binary(RGB::white()).is_black());
 }
 
 TEST(BinaryTest, FromRGBA)
 {
     using namespace pnmstream;
-    // RGBA::black() has alpha=0xFF, so to_int() is non-zero -> black
-    EXPECT_TRUE(Binary(RGBA::black()).is_black());
-    EXPECT_TRUE(Binary(RGBA::white()).is_black());
+    // Alpha is ignored: only the colour channels decide.
+    EXPECT_TRUE(to_binary(RGBA::black()).is_white());
+    EXPECT_TRUE(to_binary(RGBA::white()).is_black());
 }
 
 TEST(BinaryTest, FromGrayscale)
 {
     using namespace pnmstream;
-    // Grayscale: black(0) == black() -> true -> c=1(black); white(0xFF) == black() -> false -> c=0(white)
-    EXPECT_TRUE(Binary(Grayscale::black()).is_black());
-    EXPECT_TRUE(Binary(Grayscale::white()).is_white());
+    EXPECT_TRUE(to_binary(Grayscale::black()).is_black());
+    EXPECT_TRUE(to_binary(Grayscale::white()).is_white());
 }
 
 TEST(BinaryTest, StaticColors)
@@ -334,13 +333,13 @@ TEST(PixelClassTest, Constructor)
 TEST(ConstexprPixelTest, RGBConstexpr)
 {
     constexpr pnmstream::RGB c(0x12, 0x34, 0x56);
-    constexpr auto comp = c.complementary();
-    constexpr auto gray = c.gray_scale();
     constexpr auto hex  = c.to_int();
-    (void)gray;
     static_assert(c.r == 0x12, "constexpr RGB r failed");
-    static_assert(comp.r == 0xFF - 0x12, "constexpr complementary failed");
     static_assert(hex == 0x123456u, "constexpr to_int failed");
+
+    constexpr pnmstream::RGB unit(0.5f, 0.25f, 1.0f);
+    static_assert(unit.r == 128 && unit.g == 64 && unit.b == 255,
+                  "constexpr float RGB constructor failed");
 }
 
 TEST(ConstexprPixelTest, GrayscaleConstexpr)
@@ -369,12 +368,8 @@ TEST(ConstexprPixelTest, PointConstexpr)
 TEST(RGBTest, MixRounds)
 {
     using namespace pnmstream;
-    const RGB mid = RGB::mix(RGB::black(), RGB::white(), 0.5f);
+    const RGB mid = mix(RGB::black(), RGB::white(), 0.5f);
     EXPECT_EQ(mid, RGB(128, 128, 128));
-
-    RGB color = RGB::black();
-    color.mix(RGB::white(), 0.5f);
-    EXPECT_EQ(color, RGB(128, 128, 128));
 }
 
 TEST(RGBATest, EqualityAndMix)
@@ -383,24 +378,20 @@ TEST(RGBATest, EqualityAndMix)
     EXPECT_EQ(RGBA(1, 2, 3, 4), RGBA(1, 2, 3, 4));
     EXPECT_NE(RGBA(1, 2, 3, 4), RGBA(1, 2, 3, 5));
 
-    const RGBA mid = RGBA::mix(RGBA(0, 0, 0, 0), RGBA(255, 255, 255, 255), 0.5f);
+    const RGBA mid = mix(RGBA(0, 0, 0, 0), RGBA(255, 255, 255, 255), 0.5f);
     EXPECT_EQ(mid, RGBA(128, 128, 128, 128));
 }
 
 TEST(GrayscaleTest, FloatConversionAndMix)
 {
     using namespace pnmstream;
-    EXPECT_EQ(Grayscale::float_to_int(0.5f), 128u);
-    EXPECT_EQ(Grayscale::float_to_int(1.5f), 255u);
-    EXPECT_EQ(Grayscale::float_to_int(-0.2f), 0u);
-    EXPECT_NEAR(Grayscale::int_to_float(128), 128.0f / 255.0f, 1e-6f);
+    EXPECT_EQ(quantize(0.5f), 128u);
+    EXPECT_EQ(quantize(1.5f), 255u);
+    EXPECT_EQ(quantize(-0.2f), 0u);
+    EXPECT_NEAR(dequantize(128), 128.0f / 255.0f, 1e-6f);
 
-    const Grayscale mid = Grayscale::mix(Grayscale(0), Grayscale(255), 0.5f);
+    const Grayscale mid = mix(Grayscale(0), Grayscale(255), 0.5f);
     EXPECT_EQ(mid.g, 128u);
-
-    Grayscale value(10);
-    value.mix(Grayscale(20), 0.5f);
-    EXPECT_EQ(value.g, 15u);
 }
 
 TEST(GrayscaleTest, EqualityAndRgbConversion)
@@ -410,9 +401,9 @@ TEST(GrayscaleTest, EqualityAndRgbConversion)
     EXPECT_NE(Grayscale(80), Grayscale(81));
 
     const Grayscale gray(100);
-    EXPECT_EQ(gray.to_rgb(), RGB(100, 100, 100));
-    EXPECT_EQ(gray.to_rgba().a, 0xFFu);
-    EXPECT_EQ(gray.to_rgba(0x80).a, 0x80u);
+    EXPECT_EQ(to_rgb(gray), RGB(100, 100, 100));
+    EXPECT_EQ(to_rgba(gray).a, 0xFFu);
+    EXPECT_EQ(to_rgba(gray, 0x80).a, 0x80u);
 }
 
 TEST(BinaryTest, EqualityAndConversions)
@@ -421,9 +412,27 @@ TEST(BinaryTest, EqualityAndConversions)
     EXPECT_EQ(Binary::black(), Binary::black());
     EXPECT_NE(Binary::black(), Binary::white());
 
-    EXPECT_EQ(Binary::black().to_grayscale(), Grayscale::black());
-    EXPECT_EQ(Binary::white().to_grayscale(), Grayscale::white());
-    EXPECT_EQ(Binary::black().to_rgb(), RGB::black());
-    EXPECT_EQ(Binary::white().to_rgb(), RGB::white());
-    EXPECT_EQ(Binary::black().to_rgba(0x80).a, 0x80u);
+    EXPECT_EQ(to_grayscale(Binary::black()), Grayscale::black());
+    EXPECT_EQ(to_grayscale(Binary::white()), Grayscale::white());
+    EXPECT_EQ(to_rgb(Binary::black()), RGB::black());
+    EXPECT_EQ(to_rgb(Binary::white()), RGB::white());
+    EXPECT_EQ(to_rgba(Binary::black(), 0x80).a, 0x80u);
+}
+
+TEST(PixelConstructorTest, FloatChannelsQuantize)
+{
+    using namespace pnmstream;
+
+    const RGB rgb(0.5f, 0.25f, 1.0f);
+    EXPECT_EQ(rgb, RGB(128, 64, 255));
+
+    const RGBA rgba(0.5, 0.25, 1.0, 0.5);
+    EXPECT_EQ(rgba, RGBA(128, 64, 255, 128));
+
+    EXPECT_EQ(Grayscale(0.5f), Grayscale(128));
+    EXPECT_EQ(Grayscale(0.5), Grayscale(128));
+
+    EXPECT_TRUE(Binary(0.0f).is_white());
+    EXPECT_TRUE(Binary(0.5f).is_black());
+    EXPECT_TRUE(Binary(0.0).is_white());
 }

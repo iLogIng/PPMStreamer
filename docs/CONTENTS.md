@@ -13,6 +13,8 @@
 | [RGBA](./pixel.md#rgba) | RGBA 色彩模型 | `pixel/RGBA.hpp` |
 | [Grayscale](./pixel.md#grayscale) | 灰度色彩模型 | `pixel/Grayscale.hpp` |
 | [Binary](./pixel.md#binary) | 二值色彩模型 | `pixel/Binary.hpp` |
+| [ColorChannel](./pixel.md#colorchannel) | 通道量化 / 反量化 | `pixel/ColorChannel.hpp` |
+| [ColorOps](./pixel.md#colorops) | 混合 / 互补 / 像素类型转换 | `pixel/ColorOps.hpp` |
 | [ColorConvert](./pixel.md#colorconvert) | 线性色 / gamma 转换 | `pixel/ColorConvert.hpp` |
 | [ColorSpace](./pixel.md#colorspace) | HSV / HSL / 亮度 | `pixel/ColorSpace.hpp` |
 | [Point](./pixel.md#point) | 二维坐标点 | `pixel/Point.hpp` |

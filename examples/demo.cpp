@@ -1,3 +1,4 @@
+#include "pnmstream/stream/PNMStream.hpp"
 #include <algorithm>
 #include <iostream>
 #include <filesystem>
@@ -144,7 +145,7 @@ int shader_test()
                 o = tanh(5.0f * exp(l.x() - 4.0f - p.y() * vec4(-1,1,2,0)) / o);
 
                 drawer.draw_point({x, y},
-                    to_rgb(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
+                    from_linear(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
             }
         }
 
@@ -231,7 +232,7 @@ void multi_thread_shader_for_shader_test(size_t fps, size_t start_frame, size_t 
                 o = tanh(5.0f * exp(l.x() - 4.0f - p.y() * ConstVec4) / o);
 
                 drawer.draw_point({x, y},
-                    to_rgb(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
+                    from_linear(color3f(o.x(), o.y(), o.z()), Gamma::Linear));
             }
         }   // shading algorithm
 
@@ -438,6 +439,7 @@ void gray_graph()
 
     stream.close();
     std::cout << "Generate: " << ppm_output_path << std::endl;
+    verify_ppm_file(ppm_output_path.string(), width, height);
 
 }
 

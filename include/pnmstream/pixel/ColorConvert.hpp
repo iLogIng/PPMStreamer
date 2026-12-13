@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "ColorChannel.hpp"
 #include "RGB.hpp"
 #include "../math/Vec.hpp"
 
@@ -51,8 +52,8 @@ inline float srgb_to_linear(float encoded) noexcept
     return std::pow((encoded + 0.055f) / 1.055f, 2.4f);
 }
 
-// Decode an 8-bit display colour into linear light.  This is the inverse of
-// to_rgb() below (up to the 8-bit quantisation step).
+// Decode an 8-bit display colour into linear light.
+// This is the inverse of from_linear() below (up to the 8-bit quantisation step).
 inline color3f to_linear(const RGB& rgb, Gamma gamma = Gamma::Gamma2) noexcept
 {
     const auto decode = [gamma](std::uint8_t channel) -> float
@@ -70,18 +71,18 @@ inline color3f to_linear(const RGB& rgb, Gamma gamma = Gamma::Gamma2) noexcept
     return color3f(decode(rgb.r), decode(rgb.g), decode(rgb.b));
 }
 
-// Convert a linear-light colour to the 8-bit RGB storage representation.
+// Encode a linear-light colour into the 8-bit RGB storage representation.
 //
 // exposure is applied before the transfer function, which is the usual
 // "camera exposure" control.  Values above 1 are clipped, negative values and
 // NaNs become 0, and the final byte is rounded rather than truncated.
 template<typename T>
-inline RGB to_rgb(const Vector<T, 3>& linear,
-                  Gamma gamma = Gamma::Gamma2,
-                  T exposure = T{1}) noexcept
+inline RGB from_linear(const Vector<T, 3>& linear,
+                       Gamma gamma = Gamma::Gamma2,
+                       T exposure = T{1}) noexcept
 {
     static_assert(std::is_floating_point_v<T>,
-        "to_rgb expects a floating point colour type");
+        "from_linear expects a floating point colour type");
 
     auto encode = [gamma](T value) -> float
     {
@@ -105,9 +106,9 @@ inline RGB to_rgb(const Vector<T, 3>& linear,
     };
 
     const Vector<T, 3> scaled = linear * exposure;
-    return RGB(RGB::float_to_int(encode(scaled.x())),
-               RGB::float_to_int(encode(scaled.y())),
-               RGB::float_to_int(encode(scaled.z())));
+    return RGB(quantize(encode(scaled.x())),
+               quantize(encode(scaled.y())),
+               quantize(encode(scaled.z())));
 }
 
 }   // namespace pnmstream

@@ -19,9 +19,10 @@
 | **Pixel 类型** | RGB / RGBA / Grayscale / Binary + Point / Pixel |
 | **math** | Vec（vec2/vec3/vec4，float/double）/ Mat（mat2/mat3/mat4）模板 |
 | **颜色管线** | 线性色 `color3f`/`color3d` + gamma 2.0 / sRGB → P6 字节 |
+| **颜色操作** | 量化、混合、互补、RGB/RGBA/Grayscale/Binary 互转 |
 | **色彩空间** | HSV/HSL ↔ RGB、Rec.601/709 亮度 |
 | **构建系统** | CMake + Makefile |
-| **测试** | ✅ 138 tests, 20 suites（Google Test） |
+| **测试** | ✅ 139 tests, 21 suites（Google Test） |
 
 ---
 
@@ -33,7 +34,7 @@
 PPMStream/
 ├── include/pnmstream/
 │   ├── math/                  # Vec/Mat/Utils           —— 向量/矩阵/标量工具
-│   ├── pixel/                 # RGB/ColorConvert/ColorSpace —— 像素、线性色、色彩空间
+│   ├── pixel/                 # 存储类型 + ColorChannel/Ops/Convert/Space
 │   └── stream/
 │       ├── buffer/
 │       │   ├── PNMBuffer.hpp  # 抽象模板基类
@@ -48,7 +49,7 @@ PPMStream/
 ├── src/stream/                # 非模板实现源文件
 ├── tests/
 │   ├── test_Math.cpp          # 数学类测试（30 tests）
-│   ├── test_Pixel.cpp         # 像素模型测试（43 tests）
+│   ├── test_Pixel.cpp         # 像素模型测试（44 tests）
 │   ├── test_PNMStream.cpp     # 流/缓冲区/绘图器测试（28 tests）
 │   ├── test_Color.cpp         # 线性色 / gamma 测试（8 tests）
 │   ├── test_ColorSpace.cpp    # HSV/HSL/亮度测试（5 tests）
@@ -176,7 +177,7 @@ using namespace pnmstream;
     PNMStream<PPMBuffer> ppm("output.ppm", 800, 600);
     auto& buf = ppm.buffer();
     buf(100, 200) = RGB::red();
-    buf(101, 200) = to_rgb(color3d(0.25, 0.5, 1.0));  // 线性色 + gamma
+    buf(101, 200) = from_linear(color3d(0.25, 0.5, 1.0));  // 线性色 + gamma
     PNMDrawer<RGB> drawer(buf);
     drawer.draw_line({0, 0}, {799, 599}, RGB::green());
     drawer.fill_rectangle({50, 50}, 100, 80, RGB::blue());
@@ -204,13 +205,13 @@ pbm.close();
 
 ```cpp
 // Vector
-using vec2 = Vec<float, 2>;
-using vec3 = Vec<float, 3>;
-using vec4 = Vec<float, 4>;
+using vec2 = Vector<float, 2>;
+using vec3 = Vector<float, 3>;
+using vec4 = Vector<float, 4>;
 // Matrix
-using mat2 = Mat<float, 2>;
-using mat3 = Mat<float, 3>;
-using mat4 = Mat<float, 4>;
+using mat2 = Matrix<float, 2>;
+using mat3 = Matrix<float, 3>;
+using mat4 = Matrix<float, 4>;
 // Double vector / linear colour
 using vec3d = Vector<double, 3>;
 using color3d = Vector<double, 3>;

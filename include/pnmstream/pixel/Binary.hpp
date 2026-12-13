@@ -1,27 +1,33 @@
 #pragma once
 
 #include <cstdint>
-#include "RGB.hpp"
-#include "RGBA.hpp"
-#include "Grayscale.hpp"
+#include <type_traits>
 
 namespace pnmstream
 {
 
 // 二值色 (White = 0, Black = 1) —— 与 PBM 文件位值一致（P4 规范：位 1 为黑，位 0 为白）
-inline constexpr uint8_t WHITE = 0;
-inline constexpr uint8_t BLACK = 1;
+inline constexpr std::uint8_t WHITE = 0;
+inline constexpr std::uint8_t BLACK = 1;
 
+// Binary storage.
+// Conversion from RGB/RGBA/Grayscale lives in ColorOps.
 struct Binary
 {
-    uint8_t c;
+    std::uint8_t c;
 
     constexpr Binary() noexcept
         : c(WHITE)
     { }
 
-    constexpr Binary(uint8_t value) noexcept
+    constexpr Binary(std::uint8_t value) noexcept
         : c(value ? BLACK : WHITE)
+    { }
+
+    // Unit-range float constructor: anything non-zero becomes black.
+    template<typename T, std::enable_if_t<std::is_floating_point_v<T>, int> = 0>
+    constexpr Binary(T value) noexcept
+        : c(value != T{0} ? BLACK : WHITE)
     { }
 
     constexpr Binary(const Binary& other) noexcept
@@ -59,33 +65,24 @@ struct Binary
         return !(*this == other);
     }
 
-    constexpr Binary(RGB rgb) noexcept : c(rgb.to_int() ? BLACK : WHITE) {}
-    constexpr Binary(RGBA rgba) noexcept : c(rgba.to_int() ? BLACK : WHITE) {}
-    constexpr Binary(Grayscale gray) noexcept : c(gray.g == gray.black().g ? BLACK : WHITE) {}
+    constexpr void reset(std::uint8_t value) noexcept
+    {
+        c = value ? BLACK : WHITE;
+    }
+
+    template<typename T, std::enable_if_t<std::is_floating_point_v<T>, int> = 0>
+    constexpr void reset(T value) noexcept
+    {
+        c = value != T{0} ? BLACK : WHITE;
+    }
 
     constexpr static Binary white() noexcept { return Binary{WHITE}; }
     constexpr static Binary black() noexcept { return Binary{BLACK}; }
 
     constexpr bool is_white() const noexcept { return c == WHITE; }
     constexpr bool is_black() const noexcept { return c == BLACK; }
-
-    constexpr Grayscale to_grayscale() const noexcept
-    {
-        return is_black() ? Grayscale::black() : Grayscale::white();
-    }
-
-    constexpr RGB to_rgb() const noexcept
-    {
-        return is_black() ? RGB::black() : RGB::white();
-    }
-
-    constexpr RGBA to_rgba(RGBA::rgba_type alpha = 0xFF) const noexcept
-    {
-        return is_black() ? RGBA(0x00, 0x00, 0x00, alpha)
-                          : RGBA(0xFF, 0xFF, 0xFF, alpha);
-    }
 };
 
-} // namespace pnmstream
+static_assert(sizeof(Binary) == 1, "Binary must stay tightly packed");
 
-static_assert(sizeof(pnmstream::Binary) == 1, "Binary must stay tightly packed");
+} // namespace pnmstream

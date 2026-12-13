@@ -4,15 +4,18 @@
 #include <cmath>
 
 #include "RGB.hpp"
+#include "ColorChannel.hpp"
 #include "ColorConvert.hpp"
 #include "../math/Utils.hpp"
 
 namespace pnmstream
 {
 
-// Display-referred hue/saturation/value.  Hue is in degrees [0, 360),
-// saturation and value are in [0, 1].  Do not feed linear HDR radiance into
-// these types; convert it to display RGB first.
+// Display-referred hue/saturation/value.
+// Hue is in degrees [0, 360),
+// saturation and value are in [0, 1].
+// Do not feed linear HDR radiance into these types;
+// convert it to display RGB first.
 struct HSV
 {
     float h = 0.0f;
@@ -190,9 +193,7 @@ inline color3f hsv_to_color(const HSV& hsv) noexcept
 inline RGB hsv_to_rgb(const HSV& hsv) noexcept
 {
     const color3f color = hsv_to_color(hsv);
-    return RGB(RGB::float_to_int(color.x()),
-               RGB::float_to_int(color.y()),
-               RGB::float_to_int(color.z()));
+    return RGB(quantize(color.x()), quantize(color.y()), quantize(color.z()));
 }
 
 inline HSL rgb_to_hsl(const RGB& rgb) noexcept
@@ -227,9 +228,7 @@ inline color3f hsl_to_color(const HSL& hsl) noexcept
 inline RGB hsl_to_rgb(const HSL& hsl) noexcept
 {
     const color3f color = hsl_to_color(hsl);
-    return RGB(RGB::float_to_int(color.x()),
-               RGB::float_to_int(color.y()),
-               RGB::float_to_int(color.z()));
+    return RGB(quantize(color.x()), quantize(color.y()), quantize(color.z()));
 }
 
 // Rec.601 luma of a display-referred 8-bit colour, in [0, 1].

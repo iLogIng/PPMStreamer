@@ -19,6 +19,8 @@ add_subdirectory(src)
 
 add_subdirectory(examples)
 
+add_subdirectory(rtiow)
+
 option(PNMSTREAM_BUILD_TESTS "Build unit tests" ON)
 if(PNMSTREAM_BUILD_TESTS)
     enable_testing()

@@ -308,9 +308,9 @@ TEST_F(StabilityTest, P6LinearGradientUsesGamma)
     const auto path = file("gamma.ppm");
     {
         PNMStream<PPMBuffer> stream(path.string(), 3, 1, 255, RGB::black());
-        stream.buffer()(0, 0) = to_rgb(color3d(0.25, 0.0, 0.0));
-        stream.buffer()(1, 0) = to_rgb(color3d(1.0, 0.0, 0.0));
-        stream.buffer()(2, 0) = to_rgb(color3d(4.0, 0.0, 0.0));
+        stream.buffer()(0, 0) = from_linear(color3d(0.25, 0.0, 0.0));
+        stream.buffer()(1, 0) = from_linear(color3d(1.0, 0.0, 0.0));
+        stream.buffer()(2, 0) = from_linear(color3d(4.0, 0.0, 0.0));
         stream.close();
     }
 
