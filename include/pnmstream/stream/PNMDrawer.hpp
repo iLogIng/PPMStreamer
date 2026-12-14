@@ -40,6 +40,9 @@ public:
     // draw pixel by (x, y)
     void draw_point(PointI point, color_type color) noexcept;
 
+    // draw pixel by (index) in buffer
+    void draw_point(size_t index, color_type color) noexcept;
+
     // draw a line (Bresenham)
     void draw_line(PointI p0, PointI p1, color_type color) noexcept;
 
@@ -86,6 +89,16 @@ draw_point(PointI point, color_type color) noexcept
         && static_cast<size_t>(point.y) < buffer_.height())
     {
         buffer_(point.x, point.y) = color;
+    }
+}
+
+template<typename color_type>
+void
+pnmstream::PNMDrawer<color_type>::
+draw_point(size_t index, color_type color) noexcept {
+    if (index < buffer_.size())
+    {
+        buffer_[index] = color;
     }
 }
 

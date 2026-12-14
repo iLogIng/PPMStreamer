@@ -3,8 +3,10 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <limits>
 #include <numbers>
+#include <random>
 
 namespace pnmstream
 {
@@ -74,6 +76,20 @@ T wrap_angle(T angle) noexcept
         angle += period;
     }
     return angle;
+}
+
+// ============================================================================
+// Random
+// ============================================================================
+
+inline double random_double() {
+    static std::uniform_real_distribution<double> distribution(0.0, 1.0);
+    static std::mt19937 generator;
+    return distribution(generator);
+}
+
+inline double random_double(double min, double max) {
+    return min + (max - min) * random_double();
 }
 
 // ============================================================================

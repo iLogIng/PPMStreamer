@@ -175,6 +175,13 @@ public:
     friend Matrix<Ty, M>& operator *=(const Ty& a, Matrix<Ty, M>& mat) noexcept;
 
 public:
+    const size_t rows() const noexcept {
+        return N;
+    }
+
+    const size_t cols() const noexcept {
+        return N;
+    }
 
     // identity
     static Matrix identity() noexcept

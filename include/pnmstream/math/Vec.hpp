@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "Mat.hpp"
+#include "pnmstream/math/Utils.hpp"
 
 namespace pnmstream
 {
@@ -399,7 +400,6 @@ public:
         }
         return result;
     }
-
 };  // class Vector
 
 // ============================================================================
@@ -619,5 +619,52 @@ exp(const Vector<data_type, N>& vec) noexcept
     return result;
 }
 
+template<typename data_type, size_t N>
+Vector<data_type, N>
+random_vec() noexcept
+{
+    Vector<data_type, N> result;
+    for (size_t i = 0; i < N; ++i) {
+        result[i] = random_double();
+    }
+    return result;
+}
+
+template<typename data_type, size_t N>
+Vector<data_type, N>
+random_vec(double min, double max) noexcept
+{
+    Vector<data_type, N> result;
+    for (size_t i = 0; i < N; ++i) {
+        result[i] = random_double(min, max);
+    }
+    return result;
+}
+
+template<typename data_type, size_t N>
+Vector<data_type, N>
+random_unit_vec() noexcept
+{
+    while (true) {
+        Vector<data_type, N> p = random_vec<data_type, N>(-1.0, 1.0);
+        auto lensq = p.length_squared();
+        if (1e-160 < lensq && lensq <= 1) {
+            return p / std::sqrt(lensq);
+        }
+    }
+}
+
+template<typename data_type, size_t N>
+Vector<data_type, N>
+random_on_hemisphere(const vec3& normal) noexcept
+{
+    vec3 on_uint_sphere = random_unit_vec<float, 3>();
+    if (dot(on_uint_sphere, normal) > 0.0) {
+        return on_uint_sphere;
+    }
+    else {
+        return -on_uint_sphere;
+    }
+}
 
 }   // namespace pnmstream

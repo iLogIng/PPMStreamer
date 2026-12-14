@@ -20,13 +20,17 @@ public:
 
     Ray(const vec3& origin, const vec3& direction)
         : orig(origin)
-        , dir(direction) {}
+        , dir(direction.normalize()) {}
+
+    vec3 origin() const {
+        return orig;
+    }
 
     vec3 direction() const {
         return dir.normalize();
     }
 
-    vec3 at(double t) {
+    vec3 at(double t) const {
         return orig + dir * t;
     }
 
