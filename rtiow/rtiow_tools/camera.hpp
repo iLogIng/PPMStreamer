@@ -6,6 +6,7 @@
 #include "pnmstream/pixel/ColorConvert.hpp"
 #include "pnmstream/pixel/RGB.hpp"
 #include "pnmstream/stream/PNMDrawer.hpp"
+#include "material.hpp"
 #include "ray.hpp"
 
 #include <functional>
@@ -29,20 +30,26 @@ class Camera
 public:
     double aspect_ratio = 1.0;
     int image_width = 100;
-    int samples_per_pixel = 10;     // 每像素 MSAA/SSAA 采样数量
+    int samples_per_pixel = 64;     // 每像素 MSAA/SSAA 采样数量
+    int max_depth = 64;
+
+    double vfov = 90;
 
     template<typename ColorT>
     void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world) {
         initialize();
         
         for_each_pixel<ColorT>(drawer, [&world, this](int i, int j) {
-            pnmstream::vec3 pixel_color{0.f, 0.f, 0.f};
+            pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
             // 在单位方形内随机采样
             for (int sample = 0; sample < samples_per_pixel; ++sample) {
                 Ray r = get_ray(i, j);
-                pixel_color = pixel_color + pnmstream::to_linear(ray_color(r, world), pnmstream::Gamma::Linear);
+                // 从视口发射光线
+                pixel_color += ray_color(r, max_depth, world);
             }
-            return pnmstream::from_linear(pixel_color * pixel_samples_scale, pnmstream::Gamma::Linear);
+            return pnmstream::from_linear(
+                pixel_color * pixel_samples_scale,
+                Gamma::Gamma2);
         }, image_width, image_height);
     }
 
@@ -70,8 +77,10 @@ private:
 
         center = {0.f, 0.f, 0.f};
         focal_len = 1.f;
+        auto theta = degrees_to_radians(vfov);
+        auto h = std::tan(theta/2);
 
-        float viewport_height = 2.f;
+        float viewport_height = 2 * h * focal_len;
         float viewport_width = viewport_height * (double(image_width) / image_height);
 
         pnmstream::vec3 viewport_u = {viewport_width, 0.f, 0.f};
@@ -92,6 +101,7 @@ private:
         return pnmstream::vec3(random_double() - 0.5, random_double() - 0.5, 0.0);
     }
 
+    // 从视口发射光线
     Ray get_ray(int x, int y) const {
         // MSAA/SSAA 偏移
         auto offset = sample_square();
@@ -103,16 +113,26 @@ private:
         return Ray(ray_origin, ray_direction);
     }
 
-    pnmstream::RGB ray_color(const Ray& r, const Hittable& world) const {
-        rtiow::HitRecord hrecord;
-        if (world.hit(r, rtiow::Interval(0.00001f, pnmstream::INF<double>), hrecord)) {
-            vec3 direction = random_on_hemisphere<float, 3>(hrecord.normal);
-            return from_linear(0.5f * to_linear(ray_color(Ray(hrecord.p, direction), world), Gamma::Linear));
+    // 计算光线颜色
+    pnmstream::color3f ray_color(const Ray& r, int depth, const Hittable& world) const {
+        if (depth <= 0) {
+            return pnmstream::color3f(0.f, 0.f, 0.f);
         }
 
-        pnmstream::vec3 unit_dir = r.direction();
-        auto a = 0.5f * (unit_dir.y() + 1.f);
-        return pnmstream::mix(pnmstream::RGB(1.f, 1.f, 1.f), pnmstream::RGB(0.5f, 0.7f, 1.f), a);
+        rtiow::HitRecord hrecord;
+        // 计算是否相交
+        if (world.hit(r, Interval(0.00001f, pnmstream::INF<double>), hrecord)) {
+            Ray scattered;
+            color3f attenuation;
+            if (hrecord.material->scatter(r, hrecord, attenuation, scattered)) {
+                return attenuation * ray_color(scattered, depth - 1, world);
+            }
+            return {0.f, 0.f, 0.f};
+        }
+
+        auto a = 0.5f * (r.direction().y() + 1.f);
+        return pnmstream::lerp(pnmstream::color3f(1.f, 1.f, 1.f),
+                               pnmstream::color3f(0.5f, 0.7f, 1.f), a);
     }
 
 }; // class camera

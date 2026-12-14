@@ -154,6 +154,13 @@ cmake --build build
 ctest --test-dir build          # 运行测试
 ```
 
+性能测试/出图请用 Release：
+
+```bash
+cmake -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --target raytracing -j
+```
+
 ### Makefile
 
 ```bash

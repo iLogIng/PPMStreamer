@@ -27,7 +27,9 @@ public:
     }
 
     vec3 direction() const {
-        return dir.normalize();
+        // dir was normalised in the constructor; returning it directly avoids
+        // a redundant sqrt on every hit() call.
+        return dir;
     }
 
     vec3 at(double t) const {

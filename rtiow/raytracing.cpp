@@ -1,4 +1,5 @@
 #include "pnmstream/math/Vec.hpp"
+#include "pnmstream/pixel/ColorConvert.hpp"
 #include "pnmstream/pixel/RGB.hpp"
 #include "pnmstream/stream/PNMDrawer.hpp"
 #include "pnmstream/stream/PNMStream.hpp"
@@ -7,6 +8,7 @@
 #include "rtiow_tools/hittable_list.hpp"
 #include "rtiow_tools/sphere.hpp"
 #include "rtiow_tools/camera.hpp"
+#include "rtiow_tools/material.hpp"
 
 #include <filesystem>
 #include <memory>
@@ -25,11 +27,18 @@ int main()
     pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
     pnmstream::PNMDrawer drawer(ppmstream.buffer());
 
+    auto material_ground = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.8, 0.8, 0.0));
+    auto material_center = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.1, 0.2, 0.5));
+    auto material_left   = std::make_shared<rtiow::Dielectric>(1.50);
+    auto material_bubble = std::make_shared<rtiow::Dielectric>(1.00 / 1.50);
+    auto material_right  = std::make_shared<rtiow::Metal>(pnmstream::color3f(0.8, 0.6, 0.2), 1.0);
+
     rtiow::HittableList world;
-    world.add(std::make_shared<rtiow::Sphere>(
-        pnmstream::vec3(0.f, 0.f, -1.f), 0.5f));
-    world.add(std::make_shared<rtiow::Sphere>(
-        pnmstream::vec3(0.f, -100.5f, -1.f), 100.f));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3( 0.0, -100.5, -1.0), 100.0, material_ground));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3( 0.0,    0.0, -1.2),   0.5, material_center));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3(-1.0,    0.0, -1.0),   0.5, material_left));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3(-1.0,    0.0, -1.0),   0.4, material_bubble));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3( 1.0,    0.0, -1.0),   0.5, material_right));
 
     rtiow::Camera camera;
     camera.aspect_ratio = ASPECT_RATIO;

@@ -3,9 +3,13 @@
 #include "pnmstream/math/Vec.hpp"
 #include "interval.hpp"
 #include "ray.hpp"
+#include <memory>
+
 
 namespace rtiow
 {
+
+class Material;
 
 // 记录命中
 class HitRecord
@@ -13,6 +17,7 @@ class HitRecord
 public:
     pnmstream::vec3 p;      // 命中时坐标
     pnmstream::vec3 normal; // 法向
+    std::shared_ptr<Material> material; // 材质
     double t;               // 最小根
     bool front_face;        // 是否为迎光面
 
