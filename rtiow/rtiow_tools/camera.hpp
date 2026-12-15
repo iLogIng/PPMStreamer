@@ -30,10 +30,15 @@ class Camera
 public:
     double aspect_ratio = 1.0;
     int image_width = 100;
-    int samples_per_pixel = 64;     // 每像素 MSAA/SSAA 采样数量
+    int samples_per_pixel = 32;     // 每像素 MSAA/SSAA 采样数量
     int max_depth = 64;
 
-    double vfov = 90;
+    double vfov = 90;   // 视场角度
+    vec3 lookfrom   = vec3(0,0,0);   // 相机中心
+    vec3 lookat     = vec3(0,0,-1);  // 相机看向的方向
+    vec3 vup        = vec3(0,1,0);      // 相机的 "上"
+    double defocus_angle = 0;  // 散焦圆锥角度 类似光圈，控制散焦盘大小，值越大-光圈越小，值越小，光圈越大
+    double focus_dist = 10;    // 从相机中心到焦平面的距离
 
     template<typename ColorT>
     void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world) {
@@ -68,6 +73,9 @@ private:
     pnmstream::vec3 pixel00_loc;
     pnmstream::vec3 pixel_delta_u;
     pnmstream::vec3 pixel_delta_v;
+    vec3 u, v, w; // Camera frame basis vectors
+    vec3   defocus_disk_u;       // Defocus disk horizontal radius
+    vec3   defocus_disk_v;       // Defocus disk vertical radius
 
     void initialize() {
         image_height = int(image_width / aspect_ratio);
@@ -75,24 +83,35 @@ private:
 
         pixel_samples_scale = 1.0 / samples_per_pixel;
 
-        center = {0.f, 0.f, 0.f};
-        focal_len = 1.f;
+        center = lookfrom;
+        // focal_len = (lookfrom - lookat).length();
         auto theta = degrees_to_radians(vfov);
         auto h = std::tan(theta/2);
 
-        float viewport_height = 2 * h * focal_len;
+        auto viewport_height = 2 * h * focus_dist;
         float viewport_width = viewport_height * (double(image_width) / image_height);
 
-        pnmstream::vec3 viewport_u = {viewport_width, 0.f, 0.f};
-        pnmstream::vec3 viewport_v = {0.f, -viewport_height, 0.f};
+        w = (lookfrom - lookat).normalize();
+        u = cross(vup, w).normalize();
+        v = cross(w, u);
+
+        pnmstream::vec3 viewport_u = viewport_width * u;
+        pnmstream::vec3 viewport_v = viewport_height * -v;
 
         pixel_delta_u = viewport_u / image_width;
         pixel_delta_v = viewport_v / image_height;
 
-        auto viewport_upper_left = 
-            camera_pos - pnmstream::vec3{0.f, 0.f, focal_len} - viewport_u/2.f - viewport_v/2.f;
+        auto viewport_upper_left =
+            center - (focus_dist * w) - viewport_u/2 - viewport_v/2;
         pixel00_loc = 
             viewport_upper_left + 0.5f * (pixel_delta_u + pixel_delta_v);
+
+        // 焦平面上的散焦盘半径
+        auto defocus_radius =
+            focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
+
+        defocus_disk_u = u * defocus_radius;
+        defocus_disk_v = v * defocus_radius;
     }
 
     // 采样偏移 MSAA/SSAA
@@ -101,14 +120,23 @@ private:
         return pnmstream::vec3(random_double() - 0.5, random_double() - 0.5, 0.0);
     }
 
+    vec3 defocus_disk_sample() const {
+        // Returns a random point in the camera defocus disk.
+        auto p = random_in_unit_disk();
+        return center + (p[0] * defocus_disk_u) + (p[1] * defocus_disk_v);
+    }
+
     // 从视口发射光线
     Ray get_ray(int x, int y) const {
+        // Construct a camera ray originating from the defocus disk and directed at a randomly
+        // sampled point around the pixel location i, j.
+
         // MSAA/SSAA 偏移
         auto offset = sample_square();
         auto pixel_sample = pixel00_loc
             + ((x + offset.x()) * pixel_delta_u)
             + ((y + offset.y()) * pixel_delta_v);
-        auto ray_origin = center;
+        auto ray_origin = (defocus_angle <= 0) ? center : defocus_disk_sample();
         auto ray_direction = pixel_sample - ray_origin;
         return Ray(ray_origin, ray_direction);
     }

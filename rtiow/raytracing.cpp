@@ -1,3 +1,4 @@
+#include "pnmstream/math/Utils.hpp"
 #include "pnmstream/math/Vec.hpp"
 #include "pnmstream/pixel/ColorConvert.hpp"
 #include "pnmstream/pixel/RGB.hpp"
@@ -27,13 +28,14 @@ int main()
     pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
     pnmstream::PNMDrawer drawer(ppmstream.buffer());
 
+    rtiow::HittableList world;
+
     auto material_ground = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.8, 0.8, 0.0));
     auto material_center = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.1, 0.2, 0.5));
     auto material_left   = std::make_shared<rtiow::Dielectric>(1.50);
     auto material_bubble = std::make_shared<rtiow::Dielectric>(1.00 / 1.50);
     auto material_right  = std::make_shared<rtiow::Metal>(pnmstream::color3f(0.8, 0.6, 0.2), 1.0);
 
-    rtiow::HittableList world;
     world.add(make_shared<rtiow::Sphere>(pnmstream::vec3( 0.0, -100.5, -1.0), 100.0, material_ground));
     world.add(make_shared<rtiow::Sphere>(pnmstream::vec3( 0.0,    0.0, -1.2),   0.5, material_center));
     world.add(make_shared<rtiow::Sphere>(pnmstream::vec3(-1.0,    0.0, -1.0),   0.5, material_left));
@@ -43,6 +45,18 @@ int main()
     rtiow::Camera camera;
     camera.aspect_ratio = ASPECT_RATIO;
     camera.image_width = WIDTH;
+
+    camera.samples_per_pixel = 32;
+    camera.max_depth = 128;
+
+    camera.vfov = 35;
+    camera.lookfrom = {-2, 2, 1};
+    camera.lookat = {0, 0, -1};
+    camera.vup = {0, 1, 0};
+
+    camera.defocus_angle = 20.0;
+    camera.focus_dist    = 3.4;
+
     camera.render<pnmstream::RGB>(drawer, world);
 
     ppmstream.close();
