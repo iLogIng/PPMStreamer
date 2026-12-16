@@ -9,18 +9,22 @@
 #include "material.hpp"
 #include "ray.hpp"
 
+#include "threadpool.hpp"
+
+#include <algorithm>
 #include <functional>
+#include <future>
+#include <vector>
 
 namespace rtiow
 {
 
 template<typename ColorT>
-void for_each_pixel(pnmstream::PNMDrawer<ColorT>& drawer, const std::function<ColorT(int x, int y)> &pixel_loc_painter, int width, int height)
+void for_each_pixel(pnmstream::PNMDrawer<ColorT>& drawer, const std::function<ColorT(int x, int y)> &pixel_loc_painter, int x0, int y0, int x1, int y1)
 {
-    for (int y = 0; y < height; ++y) {
-        size_t bias = y * width;
-        for (int x = 0; x < width; ++x) {
-            drawer.draw_point(bias + x, pixel_loc_painter(x, y));
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            drawer.draw_point(pnmstream::PointI{x, y}, pixel_loc_painter(x, y));
         }
     }
 };
@@ -43,19 +47,52 @@ public:
     template<typename ColorT>
     void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world) {
         initialize();
-        
-        for_each_pixel<ColorT>(drawer, [&world, this](int i, int j) {
-            pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
-            // 在单位方形内随机采样
-            for (int sample = 0; sample < samples_per_pixel; ++sample) {
-                Ray r = get_ray(i, j);
-                // 从视口发射光线
-                pixel_color += ray_color(r, max_depth, world);
+
+        ThreadPool thpool(12);
+        std::vector<std::future<void>> futures;
+
+        int batch_width = image_width / 10;
+        int batch_height = image_height / 10;
+
+        for (int x = 0; x < image_width; x+=batch_width) {
+            for (int y = 0; y < image_height; y+=batch_height) {
+                int x1 = std::min(x + batch_width, image_width);
+                int y1 = std::min(y + batch_height, image_height);
+
+                futures.emplace_back(
+                    thpool.enqueue(for_each_pixel<ColorT>, std::ref(drawer),
+                    [&world, this](int i, int j) {
+                        pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
+                        // 在单位方形内随机采样
+                        for (int sample = 0; sample < samples_per_pixel; ++sample) {
+                            Ray r = get_ray(i, j);
+                            // 从视口发射光线
+                            pixel_color += ray_color(r, max_depth, world);
+                        }
+                        return pnmstream::from_linear(
+                            pixel_color * pixel_samples_scale, Gamma::Gamma2);
+                    },
+                    x, y,
+                    x1, y1)
+                );
             }
-            return pnmstream::from_linear(
-                pixel_color * pixel_samples_scale,
-                Gamma::Gamma2);
-        }, image_width, image_height);
+        }
+
+        for (auto& future: futures) {
+            future.get();
+        }
+        
+        // for_each_pixel<ColorT>(drawer, [&world, this](int i, int j) {
+        //     pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
+        //     // 在单位方形内随机采样
+        //     for (int sample = 0; sample < samples_per_pixel; ++sample) {
+        //         Ray r = get_ray(i, j);
+        //         // 从视口发射光线
+        //         pixel_color += ray_color(r, max_depth, world);
+        //     }
+        //     return pnmstream::from_linear(
+        //         pixel_color * pixel_samples_scale, Gamma::Gamma2);
+        // }, image_width, image_height);
     }
 
 private:
@@ -149,7 +186,7 @@ private:
 
         rtiow::HitRecord hrecord;
         // 计算是否相交
-        if (world.hit(r, Interval(0.00001f, pnmstream::INF<double>), hrecord)) {
+        if (world.hit(r, Interval(0.001f, pnmstream::INF<double>), hrecord)) {
             Ray scattered;
             color3f attenuation;
             if (hrecord.material->scatter(r, hrecord, attenuation, scattered)) {

@@ -48,7 +48,12 @@ private:
 class Metal : public Material
 {
 public:
-    Metal(const color3f& albedo, double fuzz) : albedo_(albedo), fuzz_(fuzz) {}
+    Metal() {}
+
+    Metal(const color3f& albedo, double fuzz)
+        : albedo_(albedo)
+        , fuzz_(fuzz)
+    {}
 
     bool scatter(const Ray& r_in, const HitRecord& rec, color3f& attenuation, Ray& scattered) const override {
         vec3 reflected = reflect(r_in.direction(), rec.normal);
@@ -70,25 +75,32 @@ public:
     Dielectric(double refraction_index) : refraction_index(refraction_index) {}
 
     bool scatter(const Ray& r_in, const HitRecord& rec, color3f& attenuation, Ray& scattered) const override {
+        // 衰减
         attenuation = color3f(1.0, 1.0, 1.0);
+        // 反射角
         double ri = rec.front_face ? (1.0/refraction_index) : refraction_index;
 
+        // 入射方向
         vec3 unit_direction = r_in.direction();
 
+        // 菲涅耳定律
         double cos_theta = std::fmin(dot(-unit_direction, rec.normal), 1.0);
         double sin_theta = std::sqrt(1.0 - cos_theta*cos_theta);
 
         bool cannot_refract = ri * sin_theta > 1.0;
         vec3 direction;
 
-        // 是否反射
+        // 反射或折射
         if (cannot_refract || reflectance(cos_theta, ri) > random_double()) {
+            // 反射
             direction = reflect(unit_direction, rec.normal);
         }
         else {
+            // 折射
             direction = refract(unit_direction, rec.normal, ri);
         }
 
+        // 递归发散
         scattered = Ray(rec.p, direction);
 
         return true;
