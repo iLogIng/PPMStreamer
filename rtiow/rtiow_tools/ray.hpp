@@ -18,18 +18,31 @@ public:
 
     Ray() {}
 
+    Ray(const vec3& origin, const vec3& direction, double time)
+        : orig(origin)
+        , dir(direction.normalize())
+        , tm(time) {}
+
     Ray(const vec3& origin, const vec3& direction)
         : orig(origin)
-        , dir(direction.normalize()) {}
+        , dir(direction.normalize())
+        , tm(0.0)   {}
+
+    Ray(const Ray& other)
+        : orig(other.orig)
+        , dir(other.dir)
+        , tm(other.tm) {}
 
     vec3 origin() const {
         return orig;
     }
 
     vec3 direction() const {
-        // dir was normalised in the constructor; returning it directly avoids
-        // a redundant sqrt on every hit() call.
         return dir;
+    }
+
+    double time() const {
+        return tm;
     }
 
     vec3 at(double t) const {
@@ -39,6 +52,7 @@ public:
 private:
     vec3 orig;
     vec3 dir;
+    double tm;
 }; // class Ray
 
 } // namespace rtiow

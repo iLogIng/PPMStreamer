@@ -3,6 +3,7 @@
 #include "pnmstream/math/Vec.hpp"
 #include "interval.hpp"
 #include "ray.hpp"
+#include "aabb.hpp"
 #include <memory>
 
 
@@ -36,6 +37,8 @@ public:
 
     virtual bool hit(const Ray& ray, const Interval& ray_t, HitRecord& hrecord) const = 0;
     
+    virtual Aabb boundingBox() const = 0;
+
 }; // class hittable
 
 } // namespace rtiow

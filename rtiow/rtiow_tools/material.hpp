@@ -35,7 +35,7 @@ public:
             scatter_direction = rec.normal;
         }
 
-        scattered = Ray(rec.p, scatter_direction);
+        scattered = Ray(rec.p, scatter_direction, r_in.time());
         attenuation = albedo_;
         return true;
     }
@@ -58,7 +58,7 @@ public:
     bool scatter(const Ray& r_in, const HitRecord& rec, color3f& attenuation, Ray& scattered) const override {
         vec3 reflected = reflect(r_in.direction(), rec.normal);
         reflected = reflected.normalize() + (fuzz_ * random_unit_vec<float, 3>());
-        scattered = Ray(rec.p, reflected);
+        scattered = Ray(rec.p, reflected, r_in.time());
         attenuation = albedo_;
         return (dot(scattered.direction(), rec.normal) > 0);
     }
@@ -101,7 +101,7 @@ public:
         }
 
         // 递归发散
-        scattered = Ray(rec.p, direction);
+        scattered = Ray(rec.p, direction, r_in.time());
 
         return true;
     }

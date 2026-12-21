@@ -44,11 +44,13 @@ public:
     double defocus_angle = 0;  // 散焦圆锥角度 类似光圈，控制散焦盘大小，值越大-光圈越小，值越小，光圈越大
     double focus_dist = 10;    // 从相机中心到焦平面的距离
 
+    int threads = 4;
+
     template<typename ColorT>
     void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world) {
         initialize();
 
-        ThreadPool thpool(12);
+        ThreadPool thpool(threads);
         std::vector<std::future<void>> futures;
 
         int batch_width = image_width / 10;
@@ -175,7 +177,11 @@ private:
             + ((y + offset.y()) * pixel_delta_v);
         auto ray_origin = (defocus_angle <= 0) ? center : defocus_disk_sample();
         auto ray_direction = pixel_sample - ray_origin;
-        return Ray(ray_origin, ray_direction);
+
+        // 光线时间
+        auto ray_time = random_double();
+
+        return Ray(ray_origin, ray_direction, ray_time);
     }
 
     // 计算光线颜色
@@ -192,7 +198,7 @@ private:
             if (hrecord.material->scatter(r, hrecord, attenuation, scattered)) {
                 return attenuation * ray_color(scattered, depth - 1, world);
             }
-            return {0.f, 0.f, 0.f};
+            return {0.0f, 0.0f, 0.0f};
         }
 
         auto a = 0.5f * (r.direction().y() + 1.f);

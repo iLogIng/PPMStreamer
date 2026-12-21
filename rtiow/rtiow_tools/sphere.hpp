@@ -4,6 +4,7 @@
 #include "material.hpp"
 #include "ray.hpp"
 #include "hittable.hpp"
+#include "aabb.hpp"
 #include <memory>
 
 namespace rtiow
@@ -11,22 +12,34 @@ namespace rtiow
 
 class Sphere : public Hittable {
 public:
-    Sphere(const pnmstream::vec3& center, double radius, std::shared_ptr<Material> material)
-        : center_(center)
-        , radius_(std::fmax(0,radius))
+    Sphere(const pnmstream::vec3& center1, const pnmstream::vec3& center2, double radius, std::shared_ptr<Material> material)
+        : center_start_(center1)
+        , center_vec_(center2 - center1)
+        , radius_(std::fmax(0, radius))
         , material_(material)
     {
+        auto rvec = vec3(radius);
+        Aabb box1(center1 - rvec, center1 + rvec);
+        Aabb box2(center2 - rvec, center2 + rvec);
+        bbox_ = Aabb(box1, box2);
     }
+
+    Sphere(const pnmstream::vec3& center, double radius, std::shared_ptr<Material> material)
+        : center_start_(center)
+        , center_vec_(0, 0, 0)
+        , radius_(std::fmax(0, radius))
+        , material_(material)
+        , bbox_(center - vec3(radius), center + vec3(radius))
+    { }
 
     bool hit(const Ray& r, const Interval& ray_t, HitRecord& rec) const override {
         if (radius_ <= 0.0) {
             return false;
         }
 
-        // Ray::direction() is already normalised, so a = D·D = 1 and the
-        // quadratic reduces to t = h +/- sqrt(h*h - c).
         const vec3 dir = r.direction();
-        const vec3 oc = center_ - r.origin();
+        const vec3 current_center = center_at(r.time());
+        const vec3 oc = current_center - r.origin();
 
         const auto h = dot(dir, oc);
         const auto c = oc.length_squared() - radius_ * radius_;
@@ -35,7 +48,7 @@ public:
             return false;
         }
 
-        // 找到可接受范围内最近的根
+        // 求交 找到可接受范围内最近的根
         const auto sqrtd = std::sqrt(discriminant);
         auto root = h - sqrtd;
         if (!ray_t.surrounds(root)) {
@@ -47,21 +60,32 @@ public:
 
         rec.t = root;
         rec.p = r.at(root);
-        rec.normal = (rec.p - center_) / radius_;   // already unit length
-        rec.set_face_normal(r, rec.normal);
+        // 外法线
+        vec3 outward_normal = (rec.p - current_center) / radius_;
+        rec.set_face_normal(r, outward_normal.normalize());
         rec.material = material_;
 
         return true;
     }
 
-    pnmstream::vec3 center() const { return center_; }
+    Aabb boundingBox() const override {
+        return bbox_;
+    }
+
+    pnmstream::vec3 center() const { return center_start_; }
 
     double radius() const { return radius_; }
 
 private:
-    pnmstream::vec3 center_;
+    vec3 center_at(double time) const {
+        return center_start_ + center_vec_ * time;
+    }
+
+    vec3 center_start_;
+    vec3 center_vec_;
     double radius_;
     std::shared_ptr<Material> material_;
+    Aabb bbox_;
 }; // class sphere
 
 } // namespace rtiow

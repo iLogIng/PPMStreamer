@@ -7,6 +7,8 @@
 #include <limits>
 #include <numbers>
 #include <random>
+#include <thread>
+#include "Rng.hpp"
 
 namespace pnmstream
 {
@@ -84,12 +86,25 @@ T wrap_angle(T angle) noexcept
 
 inline double random_double() {
     static thread_local std::uniform_real_distribution<double> distribution(0.0, 1.0);
-    static thread_local std::mt19937 generator;
+    static thread_local std::mt19937_64 generator([] {
+        std::random_device rd;
+        auto time_seed = static_cast<uint64_t>(
+            std::chrono::high_resolution_clock::now().time_since_epoch().count());
+        auto thread_seed = std::hash<std::thread::id>{}(std::this_thread::get_id());
+        std::seed_seq seq{rd(), rd(), static_cast<uint32_t>(time_seed),
+                          static_cast<uint32_t>(time_seed >> 32),
+                          static_cast<uint32_t>(thread_seed)};
+        return std::mt19937_64(seq);
+    }());
     return distribution(generator);
 }
 
 inline double random_double(double min, double max) {
     return min + (max - min) * random_double();
+}
+
+inline int random_int(int min, int max) {
+    return static_cast<int>(random_double(min, max + 1));
 }
 
 // ============================================================================

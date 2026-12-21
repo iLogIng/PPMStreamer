@@ -2,6 +2,7 @@
 
 #include "hittable.hpp"
 #include "interval.hpp"
+#include "aabb.hpp"
 
 #include <vector>
 #include <memory>
@@ -21,6 +22,11 @@ public:
 
     void add(std::shared_ptr<Hittable> object) {
         objects.push_back(object);
+        bbox_ = Aabb(bbox_, object->boundingBox());
+    }
+
+    Aabb boundingBox() const override {
+        return bbox_;
     }
 
     // 相交
@@ -39,6 +45,9 @@ public:
 
         return hit_anything;
     }
+
+private:
+    Aabb bbox_;
 }; // class HittableList
 
 } // namespace rtiow
