@@ -16,11 +16,11 @@ public:
     std::vector<std::shared_ptr<Hittable>> objects;
 
     HittableList() {}
-    HittableList(std::shared_ptr<Hittable> object) { add(object); }
+    HittableList(const std::shared_ptr<Hittable>& object) { add(object); }
 
     void clear() { objects.clear(); }
 
-    void add(std::shared_ptr<Hittable> object) {
+    void add(const std::shared_ptr<Hittable>& object) {
         objects.push_back(object);
         bbox_ = Aabb(bbox_, object->boundingBox());
     }

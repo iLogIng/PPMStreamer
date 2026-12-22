@@ -36,6 +36,7 @@ public:
     int image_width = 100;
     int samples_per_pixel = 32;     // 每像素 MSAA/SSAA 采样数量
     int max_depth = 64;
+    color3f background;
 
     double vfov = 90;   // 视场角度
     vec3 lookfrom   = vec3(0,0,0);   // 相机中心
@@ -83,18 +84,6 @@ public:
         for (auto& future: futures) {
             future.get();
         }
-        
-        // for_each_pixel<ColorT>(drawer, [&world, this](int i, int j) {
-        //     pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
-        //     // 在单位方形内随机采样
-        //     for (int sample = 0; sample < samples_per_pixel; ++sample) {
-        //         Ray r = get_ray(i, j);
-        //         // 从视口发射光线
-        //         pixel_color += ray_color(r, max_depth, world);
-        //     }
-        //     return pnmstream::from_linear(
-        //         pixel_color * pixel_samples_scale, Gamma::Gamma2);
-        // }, image_width, image_height);
     }
 
 private:
@@ -190,20 +179,22 @@ private:
             return pnmstream::color3f(0.f, 0.f, 0.f);
         }
 
-        rtiow::HitRecord hrecord;
+        rtiow::HitRecord rec;
         // 计算是否相交
-        if (world.hit(r, Interval(0.001f, pnmstream::INF<double>), hrecord)) {
-            Ray scattered;
-            color3f attenuation;
-            if (hrecord.material->scatter(r, hrecord, attenuation, scattered)) {
-                return attenuation * ray_color(scattered, depth - 1, world);
-            }
-            return {0.0f, 0.0f, 0.0f};
+        if (!world.hit(r, Interval(0.001f, pnmstream::INF<double>), rec)) {
+            return background;
+        }
+        Ray scattered;
+        color3f attenuation;
+        // 光源
+        color3f color_from_emission = rec.material->emitted(rec.u, rec.v, rec.p);
+        if (!rec.material->scatter(r, rec, attenuation, scattered)) {
+            return color_from_emission;
         }
 
-        auto a = 0.5f * (r.direction().y() + 1.f);
-        return pnmstream::lerp(pnmstream::color3f(1.f, 1.f, 1.f),
-                               pnmstream::color3f(0.5f, 0.7f, 1.f), a);
+        color3f color_from_scatter = attenuation * ray_color(scattered, depth - 1, world);
+
+        return color_from_emission + color_from_scatter;
     }
 
 }; // class camera

@@ -52,8 +52,16 @@ public:
 
         for (int axis = 0; axis < 3; ++axis) {
             const Interval& ax = axis_interval(axis);
-            const double adinv = 1.0 / ray_dir[axis];
+            const double d = ray_dir[axis];
 
+            if (std::fabs(d) < 1e-12) {
+                if (ray_origin[axis] < ax.min || ray_origin[axis] > ax.max) {
+                    return false;
+                }
+                continue;
+            }
+
+            const double adinv = 1.0 / ray_dir[axis];
             auto t0 = (ax.min - ray_origin[axis]) * adinv;
             auto t1 = (ax.max - ray_origin[axis]) * adinv;
 
@@ -97,5 +105,14 @@ private:
 
 inline const Aabb Aabb::empty    = Aabb(Interval::empty,    Interval::empty,    Interval::empty);
 inline const Aabb Aabb::universe = Aabb(Interval::universe, Interval::universe, Interval::universe);
+
+inline Aabb operator+(const Aabb& bbox, const vec3& offset) {
+    return Aabb(bbox.x + offset.x(), bbox.y + offset.y(), bbox.z + offset.z());
+}
+
+inline Aabb operator+(const vec3& offset, const Aabb& bbox) {
+    return bbox + offset;
+}
+
 
 } // namespace rtiow

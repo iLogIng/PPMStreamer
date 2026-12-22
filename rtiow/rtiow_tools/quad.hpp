@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hittable.hpp"
+#include "hittable_list.hpp"
 #include "aabb.hpp"
 #include "pnmstream/math/Vec.hpp"
 
@@ -84,5 +85,29 @@ private:
     pnmstream::vec3 normal_;
     double D_;
 }; // class Quad
+
+inline std::shared_ptr<HittableList> box(const pnmstream::vec3& a, const pnmstream::vec3& b, std::shared_ptr<Material> mat)
+{
+    // Returns the 3D box (six sides) that contains the two opposite vertices a & b.
+
+    auto sides = std::make_shared<HittableList>();
+
+    // Construct the two opposite vertices with the minimum and maximum coordinates.
+    auto min = pnmstream::vec3(std::fmin(a.x(),b.x()), std::fmin(a.y(),b.y()), std::fmin(a.z(),b.z()));
+    auto max = pnmstream::vec3(std::fmax(a.x(),b.x()), std::fmax(a.y(),b.y()), std::fmax(a.z(),b.z()));
+
+    auto dx = vec3(max.x() - min.x(), 0, 0);
+    auto dy = vec3(0, max.y() - min.y(), 0);
+    auto dz = vec3(0, 0, max.z() - min.z());
+
+    sides->add(make_shared<Quad>(pnmstream::vec3(min.x(), min.y(), max.z()),  dx,  dy, mat)); // front
+    sides->add(make_shared<Quad>(pnmstream::vec3(max.x(), min.y(), max.z()), -dz,  dy, mat)); // right
+    sides->add(make_shared<Quad>(pnmstream::vec3(max.x(), min.y(), min.z()), -dx,  dy, mat)); // back
+    sides->add(make_shared<Quad>(pnmstream::vec3(min.x(), min.y(), min.z()),  dz,  dy, mat)); // left
+    sides->add(make_shared<Quad>(pnmstream::vec3(min.x(), max.y(), max.z()),  dx, -dz, mat)); // top
+    sides->add(make_shared<Quad>(pnmstream::vec3(min.x(), min.y(), min.z()),  dx,  dz, mat)); // bottom
+
+    return sides;
+}
 
 } // namespace rtiow

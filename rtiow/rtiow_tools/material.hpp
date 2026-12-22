@@ -33,7 +33,7 @@ public:
     // Lambertian(const color3f& albedo) : albedo_(albedo) {}
 
     Lambertian(const color3f& albedo) : tex_(std::make_shared<SolidColor>(albedo)) {}
-    Lambertian(std::shared_ptr<Texture> tex) : tex_(tex) {}
+    Lambertian(const std::shared_ptr<Texture>& tex) : tex_(tex) {}
 
     virtual bool scatter(const Ray& r_in, const HitRecord& rec, color3f& attenuation, Ray& scattered) const override {
         auto scatter_direction = rec.normal + random_unit_vec<float, 3>();
@@ -130,7 +130,7 @@ private:
 class DiffuseLight: public Material
 {
 public:
-    DiffuseLight(std::shared_ptr<Texture> tex) : tex_(tex) {}
+    DiffuseLight(const std::shared_ptr<Texture>& tex) : tex_(tex) {}
     DiffuseLight(const color3f& emit) : tex_(std::make_shared<SolidColor>(emit)) {}
 
     color3f emitted(double u, double v, const vec3& p) const override {
@@ -140,5 +140,22 @@ public:
 private:
     std::shared_ptr<Texture> tex_;
 }; // class DiffuseLight
+
+class Isotropic : public Material
+{
+public:
+    Isotropic(const pnmstream::color3f& albedo) : tex_(std::make_shared<SolidColor>(albedo)) {}
+    Isotropic(const std::shared_ptr<Texture>& tex) : tex_(tex) {}
+
+    bool scatter(const Ray& r_in, const HitRecord& rec, pnmstream::color3f& attenuation, Ray& scattered)
+    const override {
+        scattered = Ray(rec.p, pnmstream::random_unit_vec<double, 3>(), r_in.time());
+        attenuation = tex_->value(rec.u, rec.v, rec.p);
+        return true;
+    }
+
+private:
+    std::shared_ptr<Texture> tex_;
+}; // class Isotropic
 
 } // namespace rtiow

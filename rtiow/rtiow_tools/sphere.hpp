@@ -12,7 +12,7 @@ namespace rtiow
 
 class Sphere : public Hittable {
 public:
-    Sphere(const pnmstream::vec3& center1, const pnmstream::vec3& center2, double radius, std::shared_ptr<Material> material)
+    Sphere(const pnmstream::vec3& center1, const pnmstream::vec3& center2, double radius, const std::shared_ptr<Material>& material)
         : center_start_(center1)
         , center_vec_(center2 - center1)
         , radius_(std::fmax(0, radius))
@@ -24,7 +24,7 @@ public:
         bbox_ = Aabb(box1, box2);
     }
 
-    Sphere(const pnmstream::vec3& center, double radius, std::shared_ptr<Material> material)
+    Sphere(const pnmstream::vec3& center, double radius, const std::shared_ptr<Material>& material)
         : center_start_(center)
         , center_vec_(0, 0, 0)
         , radius_(std::fmax(0, radius))

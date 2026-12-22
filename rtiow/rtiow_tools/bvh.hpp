@@ -4,7 +4,6 @@
 #include "hittable.hpp"
 #include "hittable_list.hpp"
 #include "interval.hpp"
-#include "pnmstream/math/Utils.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -36,6 +35,12 @@ class BVHNode
 public:
 
     BVHNode(std::vector<std::shared_ptr<Hittable>>& objects, size_t start, size_t end) {
+        if (start >= end) {
+            left = nullptr;
+            right = nullptr;
+            bbox_ = Aabb::empty;
+            return;
+        }
         bbox_ = Aabb::empty;
         for (size_t obj_idx = start; obj_idx < end; ++obj_idx) {
             bbox_ = Aabb(bbox_, objects[obj_idx]->boundingBox());
@@ -47,11 +52,6 @@ public:
                                          box_z_compare);
 
         size_t object_span = end - start;
-        if (start >= end) {
-            left = nullptr;
-            right = nullptr;
-            return;
-        }
         if (object_span == 1) {
             left = objects[start];
             right = nullptr;
@@ -80,7 +80,7 @@ public:
     }
 
     bool hit(const Ray& r, const Interval& ray_t, HitRecord& rec) const override {
-        if (!bbox_.hit(r, ray_t)) {
+        if (!left || !bbox_.hit(r, ray_t)) {
             return false;
         }
         bool hit_left = left->hit(r, ray_t, rec);

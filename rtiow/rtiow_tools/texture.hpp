@@ -41,7 +41,7 @@ private:
 class CheckerTexture : public Texture
 {
 public:
-    CheckerTexture(double scale, std::shared_ptr<Texture> even, const std::shared_ptr<Texture> odd)
+    CheckerTexture(double scale, const std::shared_ptr<Texture>& even, const std::shared_ptr<Texture>& odd)
         : inv_scale_(1.0 / scale)
         , even_(even)
         , odd_(odd) {}
