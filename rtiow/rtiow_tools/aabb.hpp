@@ -19,12 +19,17 @@ public:
     Aabb(const Interval& bx, const Interval& by, const Interval& bz)
         : x(bx)
         , y(by)
-        , z(bz) {}
+        , z(bz)
+    {
+        pad_to_minimums();
+    }
 
     Aabb(const pnmstream::vec3& a, const pnmstream::vec3& b) {
         x = (a.x() <= b.x()) ? Interval(a.x(), b.x()) : Interval(b.x(), a.x());
         y = (a.y() <= b.y()) ? Interval(a.y(), b.y()) : Interval(b.y(), a.y());
         z = (a.z() <= b.z()) ? Interval(a.z(), b.z()) : Interval(b.z(), a.z());
+
+        pad_to_minimums();
     }
 
     Aabb(const Aabb& a, const Aabb& b) {
@@ -78,6 +83,15 @@ public:
     static const Aabb empty, universe;
 
 private:
+
+    void pad_to_minimums() {
+        // Adjust the AABB so that no side is narrower than some delta, padding if necessary.
+
+        double delta = 0.0001;
+        if (x.size() < delta) x = x.expand(delta);
+        if (y.size() < delta) y = y.expand(delta);
+        if (z.size() < delta) z = z.expand(delta);
+    }
 
 }; // class Aabb
 

@@ -20,6 +20,8 @@ public:
     pnmstream::vec3 normal; // 法向
     std::shared_ptr<Material> material; // 材质
     double t;               // 最小根
+    double u;
+    double v;
     bool front_face;        // 是否为迎光面
 
     // 设置迎光面

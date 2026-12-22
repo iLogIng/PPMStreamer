@@ -11,6 +11,8 @@
 #include "rtiow_tools/camera.hpp"
 #include "rtiow_tools/material.hpp"
 #include "rtiow_tools/bvh.hpp"
+#include "rtiow_tools/texture.hpp"
+#include "rtiow_tools/quad.hpp"
 
 #include <filesystem>
 #include <memory>
@@ -23,16 +25,196 @@ constexpr int SCALE = 80;
 constexpr int HEIGHT = H * SCALE;
 constexpr int WIDTH = W * SCALE; // HEIGHT * ASPECT_RATIO
 const fs::path filename = "rt-output.ppm";
+const fs::path projectpath = "/home/fedora/WorkSpace/Projects/PPMStream";
+
+void bouncing_spheres();
+void checker_spheres();
+void earth();
+void perlin_spheres();
+void quads();
 
 int main()
+{
+    switch (5) {
+    case 1: bouncing_spheres(); break;
+    case 2: checker_spheres(); break;
+    case 3: earth(); break;
+    case 4: perlin_spheres(); break;
+    case 5: quads(); break;
+    }
+}
+
+void quads()
+{
+    pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
+    pnmstream::PNMDrawer drawer(ppmstream.buffer());
+    rtiow::HittableList world;
+
+    // Materials
+    auto left_red     = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(1.0, 0.2, 0.2));
+    auto back_green   = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.2, 1.0, 0.2));
+    auto right_blue   = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.2, 0.2, 1.0));
+    auto upper_orange = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(1.0, 0.5, 0.0));
+    auto lower_teal   = std::make_shared<rtiow::Lambertian>(pnmstream::color3f(0.2, 0.8, 0.8));
+
+    // Quads
+    world.add(std::make_shared<rtiow::Quad>(
+                pnmstream::vec3(-3,-2, 5), pnmstream::vec3(0, 0,-4), pnmstream::vec3(0, 4, 0), left_red));
+    world.add(std::make_shared<rtiow::Quad>(
+                pnmstream::vec3(-2,-2, 0), pnmstream::vec3(4, 0, 0), pnmstream::vec3(0, 4, 0), back_green));
+    world.add(std::make_shared<rtiow::Quad>(
+                pnmstream::vec3( 3,-2, 1), pnmstream::vec3(0, 0, 4), pnmstream::vec3(0, 4, 0), right_blue));
+    world.add(std::make_shared<rtiow::Quad>(
+                pnmstream::vec3(-2, 3, 1), pnmstream::vec3(4, 0, 0), pnmstream::vec3(0, 0, 4), upper_orange));
+    world.add(std::make_shared<rtiow::Quad>(
+                pnmstream::vec3(-2,-3, 5), pnmstream::vec3(4, 0, 0), pnmstream::vec3(0, 0,-4), lower_teal));
+
+    rtiow::Camera cam;
+
+    cam.aspect_ratio = ASPECT_RATIO;
+    cam.image_width = WIDTH;
+    cam.samples_per_pixel = 128;
+    cam.max_depth         = 64;
+
+    cam.vfov     = 80;
+    cam.lookfrom = pnmstream::vec3(0,0,9);
+    cam.lookat   = pnmstream::vec3(0,0,0);
+    cam.vup      = pnmstream::vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(drawer, world);
+}
+
+void perlin_spheres()
 {
     pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
     pnmstream::PNMDrawer drawer(ppmstream.buffer());
 
     rtiow::HittableList world;
 
-    auto ground_material = std::make_shared<rtiow::Lambertian>(pnmstream::color3d(0.5, 0.5, 0.5));
-    world.add(std::make_shared<rtiow::Sphere>(pnmstream::vec3(0,-1000,0), 1000, ground_material));
+    auto pertex = std::make_shared<rtiow::NoiseTexture>(4);
+
+    world.add(std::make_shared<rtiow::Sphere>(
+                pnmstream::vec3(0, -1000, 0), 1000, std::make_shared<rtiow::Lambertian>(pertex)));
+    world.add(std::make_shared<rtiow::Sphere>(
+                pnmstream::vec3(0,2,0), 2, std::make_shared<rtiow::Lambertian>(pertex)));
+
+    rtiow::Camera cam;
+
+    cam.threads = 12;
+
+    cam.aspect_ratio = ASPECT_RATIO;
+    cam.image_width = WIDTH;
+
+    cam.samples_per_pixel = 126;
+    cam.max_depth         = 64;
+
+    cam.vfov     = 20;
+
+    cam.lookfrom = pnmstream::vec3(13,2,3);
+    cam.lookat   = pnmstream::vec3(0,0,0);
+    cam.vup      = pnmstream::vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(drawer, world);
+
+    ppmstream.close();
+
+    pnmstream::verify_ppm_file(filename.c_str(), WIDTH, HEIGHT);
+}
+
+void earth()
+{
+    pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
+    pnmstream::PNMDrawer drawer(ppmstream.buffer());
+
+    auto earth_texture = std::make_shared<rtiow::ImageTexture>((projectpath/"rtiow/image/earthmap.jpg").c_str());
+    auto earth_surface = std::make_shared<rtiow::Lambertian>(earth_texture);
+    auto globe = make_shared<rtiow::Sphere>(pnmstream::vec3(0,0,0), 2, earth_surface);
+
+    rtiow::HittableList world;
+    world.add(globe);
+
+    rtiow::Camera cam;
+
+    cam.threads = 12;
+
+    cam.aspect_ratio = ASPECT_RATIO;
+    cam.image_width = WIDTH;
+
+    cam.samples_per_pixel = 126;
+    cam.max_depth         = 64;
+
+    cam.vfov     = 20;
+
+    double radius = 12;
+    double degree = 180;
+    double x = radius * std::sin(pnmstream::degrees_to_radians(degree));
+    double z = radius * std::cos(pnmstream::degrees_to_radians(degree));
+
+    cam.lookfrom = pnmstream::vec3(x,0,z);
+    cam.lookat   = pnmstream::vec3(0,0,0);
+    cam.vup      = pnmstream::vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(drawer, world);
+
+    ppmstream.close();
+
+    pnmstream::verify_ppm_file(filename.c_str(), WIDTH, HEIGHT);
+}
+
+void checker_spheres()
+{
+    pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
+    pnmstream::PNMDrawer drawer(ppmstream.buffer());
+
+    rtiow::HittableList world;
+
+    auto checker = std::make_shared<rtiow::CheckerTexture>(
+            0.32, pnmstream::color3f(1.0, 0.38, 0.0), pnmstream::color3f(0.9, 0.9, 0.9));
+
+
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3(0,-10, 0), 10, make_shared<rtiow::Lambertian>(checker)));
+    world.add(make_shared<rtiow::Sphere>(pnmstream::vec3(0, 10, 0), 10, make_shared<rtiow::Lambertian>(checker)));
+
+    rtiow::Camera cam;
+    cam.threads = 12;
+
+    cam.aspect_ratio = ASPECT_RATIO;
+    cam.image_width = WIDTH;
+
+    cam.samples_per_pixel = 128;
+    cam.max_depth = 64;
+
+    cam.vfov     = 20;
+    cam.lookfrom = pnmstream::vec3(13,2,3);
+    cam.lookat   = pnmstream::vec3(0,0,0);
+    cam.vup      = pnmstream::vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(drawer, world);
+
+    ppmstream.close();
+
+    pnmstream::verify_ppm_file(filename.c_str(), WIDTH, HEIGHT);
+    return;
+}
+
+void bouncing_spheres()
+{
+    pnmstream::PNMStream<pnmstream::PPMBuffer> ppmstream(filename, WIDTH, HEIGHT);
+    pnmstream::PNMDrawer drawer(ppmstream.buffer());
+
+    rtiow::HittableList world;
+
+    auto checker = std::make_shared<rtiow::CheckerTexture>(0.32, pnmstream::color3f(1.0, 0.38, 0.0), pnmstream::color3f(0.9, 0.9, 0.9));
+    world.add(std::make_shared<rtiow::Sphere>(
+                pnmstream::vec3(0.0, -1000.0, 0.0), 1000, std::make_shared<rtiow::Lambertian>(checker)));
 
     int entities = 11;
     // 121 个实体
@@ -100,5 +282,6 @@ int main()
 
     ppmstream.close();
     pnmstream::verify_ppm_file(filename.c_str(), WIDTH, HEIGHT);
-    return 0;
+
+    return;
 }
