@@ -18,6 +18,7 @@ public:
         normal_ = n.normalize();
         D_ = pnmstream::dot(normal_, Q_);
         w_ = n / dot(n, n);
+        area_ = n.length();
 
         setBoundingBox();
     }
@@ -75,6 +76,22 @@ public:
         return true;
     }
 
+    double pdf_value(const vec3& origin, const vec3& direction) const override {
+        HitRecord rec;
+        if (!this->hit(Ray(origin, direction), Interval(0.001, INF<double>), rec))
+            return 0;
+
+        auto distance_squared = rec.t * rec.t * direction.length_squared();
+        auto cosine = std::fabs(dot(direction, rec.normal) / direction.length());
+
+        return distance_squared / (cosine * area_);
+    }
+
+    vec3 random(const vec3& origin) const override {
+        auto p = Q_ + (random_double() * u_) + (random_double() * v_);
+        return p - origin;
+    }
+
 private:
     pnmstream::vec3 Q_;
     vec3 u_;
@@ -84,6 +101,7 @@ private:
     Aabb bbox_;
     pnmstream::vec3 normal_;
     double D_;
+    double area_;
 }; // class Quad
 
 inline std::shared_ptr<HittableList> box(const pnmstream::vec3& a, const pnmstream::vec3& b, std::shared_ptr<Material> mat)

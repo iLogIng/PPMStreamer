@@ -29,6 +29,21 @@ public:
         return bbox_;
     }
 
+    double pdf_value(const pnmstream::vec3& origin, const vec3& direction) const override {
+        auto weight = 1.0 / objects.size();
+        auto sum = 0.0;
+
+        for (const auto& object : objects)
+            sum += weight * object->pdf_value(origin, direction);
+
+        return sum;
+    }
+
+    vec3 random(const pnmstream::vec3& origin) const override {
+        auto int_size = int(objects.size());
+        return objects[random_int(0, int_size-1)]->random(origin);
+    }
+
     // 相交
     bool hit(const Ray& r, const Interval& ray_t, HitRecord& rec) const override {
         HitRecord temp_rec;

@@ -4,10 +4,10 @@
 #include "pnmstream/math/Utils.hpp"
 #include "pnmstream/math/Vec.hpp"
 #include "pnmstream/pixel/ColorConvert.hpp"
-#include "pnmstream/pixel/RGB.hpp"
 #include "pnmstream/stream/PNMDrawer.hpp"
 #include "material.hpp"
 #include "ray.hpp"
+#include "pdf.hpp"
 
 #include "threadpool.hpp"
 
@@ -50,6 +50,17 @@ public:
 
     template<typename ColorT>
     void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world) {
+        render_impl<ColorT>(drawer, world, nullptr);
+    }
+
+    template<typename ColorT>
+    void render(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world, const Hittable& lights) {
+        render_impl<ColorT>(drawer, world, &lights);
+    }
+
+private:
+    template<typename ColorT>
+    void render_impl(pnmstream::PNMDrawer<ColorT>& drawer, const Hittable& world, const Hittable* lights) {
         initialize();
 
         ThreadPool thpool(threads);
@@ -65,7 +76,7 @@ public:
 
                 futures.emplace_back(
                     thpool.enqueue(for_each_pixel<ColorT>, std::ref(drawer),
-                    [&world, this](int i, int j) {
+                    [&world, lights, this](int i, int j) {
                         color3f pixel_color{0.f, 0.f, 0.f};
                         // 在单位方形内随机采样
                         // for (int sample = 0; sample < samples_per_pixel; ++sample) {
@@ -76,7 +87,7 @@ public:
                         for (int s_j = 0; s_j < sqrt_spp; ++s_j) {
                             for (int s_i = 0; s_i < sqrt_spp; ++s_i) {
                                 Ray r = get_ray(i, j, s_i, s_j);
-                                pixel_color += ray_color(r, max_depth, world);
+                                pixel_color += ray_color(r, max_depth, world, lights);
                             }
                         }
                         return pnmstream::from_linear(
@@ -93,7 +104,6 @@ public:
         }
     }
 
-private:
     int image_height;
 
     // camera
@@ -195,28 +205,60 @@ private:
         return Ray(ray_origin, ray_direction, ray_time);
     }
 
-    // 计算光线颜色
-    pnmstream::color3f ray_color(const Ray& r, int depth, const Hittable& world) const {
+    // 计算光线颜色。
+    // lights == nullptr：只按材质 PDF 采样（BSDF sampling）；
+    // lights != nullptr：使用光源 PDF 与材质 PDF 的 MixturePdf。
+    pnmstream::color3f ray_color(const Ray& r,
+                                 int depth,
+                                 const Hittable& world,
+                                 const Hittable* lights = nullptr) const {
         if (depth <= 0) {
             return pnmstream::color3f(0.f, 0.f, 0.f);
         }
 
         rtiow::HitRecord rec;
-        // 计算是否相交
         if (!world.hit(r, Interval(0.001f, pnmstream::INF<double>), rec)) {
             return background;
         }
-        Ray scattered;
-        color3f attenuation;
-        // 光源
-        color3f color_from_emission = rec.material->emitted(rec.u, rec.v, rec.p);
-        if (!rec.material->scatter(r, rec, attenuation, scattered)) {
+
+        rtiow::ScatterRecord srec;
+        const color3f color_from_emission =
+            rec.material->emitted(rec.u, rec.v, rec.p);
+
+        if (!rec.material->scatter(r, rec, srec)) {
             return color_from_emission;
         }
 
-        color3f color_from_scatter = attenuation * ray_color(scattered, depth - 1, world);
+        if (srec.skip_pdf) {
+            return color_from_emission
+                 + srec.attenuation
+                 * ray_color(srec.skip_pdf_ray, depth - 1, world, lights);
+        }
 
-        return color_from_emission + color_from_scatter;
+        if (!srec.pdf_ptr) {
+            return color_from_emission;
+        }
+
+        std::shared_ptr<Pdf> pdf = srec.pdf_ptr;
+
+        if (lights) {
+            auto light_pdf = std::make_shared<HittablePdf>(*lights, rec.p);
+            pdf = std::make_shared<MixturePdf>(light_pdf, srec.pdf_ptr);
+        }
+
+        Ray scattered(rec.p, pdf->generate(), r.time());
+        const double pdf_value = pdf->value(scattered.direction());
+        if (pdf_value <= 0.0) {
+            return color_from_emission;
+        }
+
+        const double scattering_pdf =
+            rec.material->scattering_pdf(r, rec, scattered);
+        const color3f child =
+            ray_color(scattered, depth - 1, world, lights);
+
+        return color_from_emission
+             + srec.attenuation * scattering_pdf * child / pdf_value;
     }
 
 }; // class camera

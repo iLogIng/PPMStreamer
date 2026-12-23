@@ -2,7 +2,7 @@
 
 int main()
 {
-    switch (12) {
+    switch (7) {
     case 1: rtiow::bouncing_spheres(); break;
     case 2: rtiow::checker_spheres(); break;
     case 3: rtiow::earth(); break;

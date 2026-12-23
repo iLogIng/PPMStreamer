@@ -149,23 +149,42 @@ inline void cornell_box() {
     world.add(std::make_shared<rtiow::Quad>(pnmstream::vec3(0,0,0), pnmstream::vec3(555,0,0), pnmstream::vec3(0,0,555), white));
     world.add(std::make_shared<rtiow::Quad>(pnmstream::vec3(555,555,555), pnmstream::vec3(-555,0,0), pnmstream::vec3(0,0,-555), white));
     world.add(std::make_shared<rtiow::Quad>(pnmstream::vec3(0,0,555), pnmstream::vec3(555,0,0), pnmstream::vec3(0,555,0), white));
-    
-    std::shared_ptr<rtiow::Hittable> box1 = box(pnmstream::vec3(0,0,0), pnmstream::vec3(165,330,165), white);
-    box1 = make_shared<rtiow::RotateY>(box1, 15);
-    box1 = make_shared<rtiow::Translate>(box1, pnmstream::vec3(265,0,295));
+
+    // std::shared_ptr<Material> aluminum = make_shared<Metal>(color3f(0.8, 0.85, 0.88), 0.0);
+    // std::shared_ptr<rtiow::Hittable> box1 = box(pnmstream::vec3(0,0,0), pnmstream::vec3(165,330,165), aluminum);
+    // box1 = make_shared<rtiow::RotateY>(box1, 15);
+    // box1 = make_shared<rtiow::Translate>(box1, pnmstream::vec3(265,0,295));
+    // world.add(box1);
+    // 
+    // std::shared_ptr<rtiow::Hittable> box2 = box(pnmstream::vec3(0,0,0), pnmstream::vec3(165,165,165), white);
+    // box2 = make_shared<rtiow::RotateY>(box2, -18);
+    // box2 = make_shared<rtiow::Translate>(box2, pnmstream::vec3(130,0,65));
+    // world.add(box2);
+
+    // Box
+    shared_ptr<Hittable> box1 = box(point3(0,0,0), point3(165,330,165), white);
+    box1 = make_shared<RotateY>(box1, 15);
+    box1 = make_shared<Translate>(box1, vec3(265,0,295));
     world.add(box1);
 
-    std::shared_ptr<rtiow::Hittable> box2 = box(pnmstream::vec3(0,0,0), pnmstream::vec3(165,165,165), white);
-    box2 = make_shared<rtiow::RotateY>(box2, -18);
-    box2 = make_shared<rtiow::Translate>(box2, pnmstream::vec3(130,0,65));
-    world.add(box2);
+    // Glass Sphere
+    auto glass = make_shared<Dielectric>(1.5);
+    world.add(make_shared<Sphere>(point3(190,90,190), 90, glass));
+
+    // Light Sources
+    auto empty_material = shared_ptr<Material>();
+    // Quad lights(point3(343,554,332), vec3(-130,0,0), vec3(0,0,-105), empty_material);
+    HittableList lights;
+    lights.add(
+        make_shared<Quad>(point3(343,554,332), vec3(-130,0,0), vec3(0,0,-105), empty_material));
+    lights.add(make_shared<Sphere>(point3(190, 90, 190), 90, empty_material));
 
     rtiow::Camera cam;
 
     cam.aspect_ratio = ASPECT_RATIO;
     cam.image_width = WIDTH;
 
-    cam.samples_per_pixel = 126;
+    cam.samples_per_pixel = 128;
     cam.max_depth         = 64;
     cam.background        = pnmstream::color3f(0,0,0);
 
@@ -176,7 +195,7 @@ inline void cornell_box() {
 
     cam.defocus_angle = 0;
 
-    cam.render(drawer, world);
+    cam.render(drawer, world, lights);
 }
 
 inline void simple_light() {

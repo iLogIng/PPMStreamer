@@ -41,6 +41,13 @@ public:
     
     virtual Aabb boundingBox() const = 0;
 
+    virtual double pdf_value(const vec3& origin, const vec3& direction) const {
+        return 0.0;
+    }
+
+    virtual vec3 random(const vec3& origin) const {
+        return vec3(1,0,0);
+    }
 }; // class hittable
 
 class Translate : public Hittable
