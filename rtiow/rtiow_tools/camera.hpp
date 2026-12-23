@@ -12,6 +12,7 @@
 #include "threadpool.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <future>
 #include <vector>
@@ -65,12 +66,18 @@ public:
                 futures.emplace_back(
                     thpool.enqueue(for_each_pixel<ColorT>, std::ref(drawer),
                     [&world, this](int i, int j) {
-                        pnmstream::color3f pixel_color{0.f, 0.f, 0.f};
+                        color3f pixel_color{0.f, 0.f, 0.f};
                         // 在单位方形内随机采样
-                        for (int sample = 0; sample < samples_per_pixel; ++sample) {
-                            Ray r = get_ray(i, j);
-                            // 从视口发射光线
-                            pixel_color += ray_color(r, max_depth, world);
+                        // for (int sample = 0; sample < samples_per_pixel; ++sample) {
+                        //     Ray r = get_ray(i, j);
+                        //     // 从视口发射光线
+                        //     pixel_color += ray_color(r, max_depth, world);
+                        // }
+                        for (int s_j = 0; s_j < sqrt_spp; ++s_j) {
+                            for (int s_i = 0; s_i < sqrt_spp; ++s_i) {
+                                Ray r = get_ray(i, j, s_i, s_j);
+                                pixel_color += ray_color(r, max_depth, world);
+                            }
                         }
                         return pnmstream::from_linear(
                             pixel_color * pixel_samples_scale, Gamma::Gamma2);
@@ -97,6 +104,9 @@ private:
     float focal_len = 1.f;
     double pixel_samples_scale;
 
+    int sqrt_spp; // sample per pixel
+    double recip_sqrt_spp;
+
     pnmstream::vec3 center;
     pnmstream::vec3 pixel00_loc;
     pnmstream::vec3 pixel_delta_u;
@@ -109,7 +119,9 @@ private:
         image_height = int(image_width / aspect_ratio);
         image_height = (image_height < 1) ? 1 : image_height;
 
-        pixel_samples_scale = 1.0 / samples_per_pixel;
+        sqrt_spp = static_cast<int>(std::sqrt(samples_per_pixel));
+        pixel_samples_scale = 1.0 / (sqrt_spp * sqrt_spp);
+        recip_sqrt_spp = 1.0 / sqrt_spp;
 
         center = lookfrom;
         // focal_len = (lookfrom - lookat).length();
@@ -148,6 +160,16 @@ private:
         return pnmstream::vec3(random_double() - 0.5, random_double() - 0.5, 0.0);
     }
 
+    vec3 sample_square_stratified(int s_x, int s_y) const {
+        // Returns the vector to a random point in the square sub-pixel specified by grid
+        // indices s_i and s_j, for an idealized unit square pixel [-.5,-.5] to [+.5,+.5].
+
+        auto px = ((s_x + random_double()) * recip_sqrt_spp) - 0.5;
+        auto py = ((s_y + random_double()) * recip_sqrt_spp) - 0.5;
+
+        return vec3(px, py, 0);
+    }
+
     vec3 defocus_disk_sample() const {
         // Returns a random point in the camera defocus disk.
         auto p = random_in_unit_disk();
@@ -155,12 +177,12 @@ private:
     }
 
     // 从视口发射光线
-    Ray get_ray(int x, int y) const {
+    Ray get_ray(int x, int y, int s_x, int s_y) const {
         // Construct a camera ray originating from the defocus disk and directed at a randomly
         // sampled point around the pixel location i, j.
 
         // MSAA/SSAA 偏移
-        auto offset = sample_square();
+        auto offset = sample_square_stratified(s_x, s_y);
         auto pixel_sample = pixel00_loc
             + ((x + offset.x()) * pixel_delta_u)
             + ((y + offset.y()) * pixel_delta_v);

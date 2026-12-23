@@ -18,8 +18,11 @@
 #include "pnmstream/stream/PNMStream.hpp"
 #include "pnmstream/stream/buffer/PPMBuffer.hpp"
 
+#include <cmath>
 #include <filesystem>
 #include <memory>
+#include <iomanip>
+#include <ios>
 
 #include "CONSTANTS.hpp"
 
@@ -119,6 +122,8 @@ inline void bouncing_spheres()
 
     camera.defocus_angle = 0.6;
     camera.focus_dist    = 10;
+
+    camera.background = pnmstream::color3f(0.70, 0.80, 1.00);
 
     camera.render<pnmstream::RGB>(drawer, world);
 
@@ -490,7 +495,7 @@ inline void final_scene()
 
     cam.aspect_ratio      = ASPECT_RATIO;
     cam.image_width       = WIDTH;
-    cam.samples_per_pixel = 256;
+    cam.samples_per_pixel = 128; // 100'000
     cam.max_depth         = 64;
     cam.background        = color3f(0,0,0);
 
@@ -502,6 +507,130 @@ inline void final_scene()
     cam.defocus_angle = 0;
 
     cam.render(drawer, world);
+}
+
+inline void estimate_pi(bool realtime = false, int total_pin = 100'000)
+{
+    std::cout << "Estimate PI by Monte Carlo Algorithm\n" << std::fixed << std::setprecision(12);
+
+    int inside_pin = 0;
+
+    if (realtime) {
+
+        int runs = 0;
+        while (true) {
+            ++runs;
+            double x = pnmstream::random_double(-1,1);
+            double y = pnmstream::random_double(-1,1);
+            if (x*x + y*y < 1.0) {
+                ++inside_pin;
+            }
+
+            if (runs % 1'000 == 0) {
+                std::cout << "\rstimate of PI = " << (4.0 * inside_pin) / runs;
+            }
+        }
+
+        return;
+    }
+
+    // (pi a*a/4) / (a*a)
+    for (int i = 0; i < total_pin; ++i) {
+        double x = pnmstream::random_double(-1,1);
+        double y = pnmstream::random_double(-1,1);
+        if (x*x + y*y < 1.0) {
+            ++inside_pin;
+        }
+    }
+
+    std::cout << "Estimate of PI = " << (4.0 * inside_pin) / total_pin << '\n';
+
+    return;
+}
+
+inline void estimate_pi_ex()
+{
+    std::cout << "Estimate PI by Monte Carlo Algorithm\n" << std::fixed << std::setprecision(12);
+
+    int inside_pin = 0;
+    int inside_pin_stratified = 0;
+    int sqrt_N = 1000;
+
+    // (pi a*a/4) / (a*a)
+    for (int i = 0; i < sqrt_N; ++i) {
+        for (int j = 0; j < sqrt_N; ++j) {
+            double x = pnmstream::random_double(-1,1);
+            double y = pnmstream::random_double(-1,1);
+            if (x*x + y*y < 1.0) {
+                ++inside_pin;
+            }
+
+            x = 2 * ((i + random_double()) / sqrt_N) - 1;
+            y = 2 * ((j + random_double()) / sqrt_N) - 1;
+
+            if (x*x + y*y < 1.0) {
+                ++inside_pin_stratified;
+            }
+        }
+    }
+
+    std::cout
+        << "Regular Estimate of PI = "
+        << (4.0 * inside_pin) / (sqrt_N * sqrt_N) << '\n'
+        << "Stratified Estimate of PI = "
+        << (4.0 * inside_pin_stratified) / (sqrt_N * sqrt_N) << '\n';
+
+    return;
+}
+
+inline void estimate_pi_pdf()
+{
+    struct sample {
+        double x;
+        double p_x;
+    };
+    auto compare_by_x = [](const sample& a, const sample& b) -> bool {
+        return a.x < b.x;
+    };
+
+    const unsigned int N = 10000;
+    sample samples[N];
+    double sum = 0.0;
+
+    // Iterate through all of our samples.
+
+    double pi = PI<double>;
+    for (unsigned int i = 0; i < N; i++) {
+        // Get the area under the curve.
+        auto x = random_double(0, 2*pi);
+        auto sin_x = std::sin(x);
+        auto p_x = exp(-x / (2*pi)) * sin_x * sin_x;
+        sum += p_x;
+
+        // Store this sample.
+        sample this_sample = {x, p_x};
+        samples[i] = this_sample;
+    }
+
+    // Sort the samples by x.
+    std::sort(std::begin(samples), std::end(samples), compare_by_x);
+
+    // Find out the sample at which we have half of our area.
+    double half_sum = sum / 2.0;
+    double halfway_point = 0.0;
+    double accum = 0.0;
+    for (unsigned int i = 0; i < N; i++){
+        accum += samples[i].p_x;
+        if (accum >= half_sum) {
+            halfway_point = samples[i].x;
+            break;
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(12);
+    std::cout << "Average = " << sum / N << '\n';
+    std::cout << "Area under curve = " << 2 * pi * sum / N << '\n';
+    std::cout << "Halfway = " << halfway_point << '\n';
 }
 
 } // namespace rtiow
