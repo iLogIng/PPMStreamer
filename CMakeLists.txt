@@ -17,12 +17,13 @@ PUBLIC
 
 add_subdirectory(src)
 
-add_subdirectory(examples)
+if(PROJECT_IS_TOP_LEVEL)
+    add_subdirectory(examples)
+    add_subdirectory(rtiow)
 
-add_subdirectory(rtiow)
-
-option(PNMSTREAM_BUILD_TESTS "Build unit tests" ON)
-if(PNMSTREAM_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
+    option(PNMSTREAM_BUILD_TESTS "Build unit tests" ON)
+    if(PNMSTREAM_BUILD_TESTS)
+        enable_testing()
+        add_subdirectory(tests)
+    endif()
 endif()
