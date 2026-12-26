@@ -2,8 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include "../pixel/Point.hpp"
+#include "pnmstream/pixel/Point.hpp"
 #include "buffer/PNMBuffer.hpp"
+#include "PNMStream.hpp"
 
 namespace pnmstream
 {
@@ -21,6 +22,7 @@ private:
 public:
     // constructor
     explicit PNMDrawer(PNMBuffer<color_type>& buffer) noexcept;
+    explicit PNMDrawer(PNMStream<color_type>& stream) noexcept;
 
     // deleted
     PNMDrawer() = delete;
@@ -66,6 +68,12 @@ template<typename color_type>
 pnmstream::PNMDrawer<color_type>::
 PNMDrawer(pnmstream::PNMBuffer<color_type>& buffer) noexcept
     : buffer_(buffer)
+{}
+
+template<typename color_type>
+pnmstream::PNMDrawer<color_type>::
+PNMDrawer(pnmstream::PNMStream<color_type>& stream) noexcept
+    : buffer_(stream.buffer())
 {}
 
 template<typename color_type>
